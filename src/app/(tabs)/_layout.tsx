@@ -10,69 +10,34 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 
 const TAB_ICONS = {
-  index: {
-    active: 'home',
-    inactive: 'home-outline',
-  },
-  food: {
-    active: 'restaurant',
-    inactive: 'restaurant-outline',
-  },
-  workout: {
-    active: 'barbell',
-    inactive: 'barbell-outline',
-  },
-  progress: {
-    active: 'stats-chart',
-    inactive: 'stats-chart-outline',
-  },
-  profile: {
-    active: 'person',
-    inactive: 'person-outline',
-  },
+  index: { active: 'home', inactive: 'home-outline' },
+  food: { active: 'restaurant', inactive: 'restaurant-outline' },
+  workout: { active: 'barbell', inactive: 'barbell-outline' },
+  progress: { active: 'stats-chart', inactive: 'stats-chart-outline' },
+  profile: { active: 'person', inactive: 'person-outline' },
 } as const;
 
-type TabRouteName =
-  keyof typeof TAB_ICONS;
+type TabRouteName = keyof typeof TAB_ICONS;
 
-type ApolloTabBarProps =
-  Parameters<
-    NonNullable<
-      ComponentProps<
-        typeof Tabs
-      >['tabBar']
-    >
-  >[0];
+type ApolloTabBarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>['tabBar']>
+>[0];
 
-function ApolloTabBar({
-  state,
-  descriptors,
-  navigation,
-}: ApolloTabBarProps) {
-  const insets =
-    useSafeAreaInsets();
-
-  const { width: screenWidth } =
-    useWindowDimensions();
-
-  const capsuleWidth =
-    screenWidth * 0.88;
+function ApolloTabBar({ state, descriptors, navigation }: ApolloTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const { colors, resolvedAppearance } = useAppearance();
+  const capsuleWidth = screenWidth * 0.88;
 
   return (
     <View
       pointerEvents="box-none"
       style={[
         styles.tabBarLayer,
-        {
-          paddingBottom:
-            Math.max(
-              insets.bottom,
-              10
-            ),
-        },
+        { paddingBottom: Math.max(insets.bottom, 10) },
       ]}
     >
       <View
@@ -80,260 +45,119 @@ function ApolloTabBar({
           styles.capsule,
           {
             width: capsuleWidth,
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            shadowOpacity: resolvedAppearance === 'dark' ? 0.28 : 0.13,
           },
         ]}
       >
-        {state.routes.map(
-          (route, index) => {
-            const {
-              options,
-            } =
-              descriptors[
-                route.key
-              ];
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const isFocused = state.index === index;
+          const routeName = route.name as TabRouteName;
+          const icons = TAB_ICONS[routeName];
 
-            const isFocused =
-              state.index ===
-              index;
+          if (!icons) return null;
 
-            const routeName =
-              route.name as
-                TabRouteName;
+          const label =
+            typeof options.title === 'string' ? options.title : route.name;
+          const color = isFocused ? colors.primary : colors.textSecondary;
 
-            const icons =
-              TAB_ICONS[
-                routeName
-              ];
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
 
-            if (!icons) {
-              return null;
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name, route.params);
             }
+          };
 
-            const label =
-              typeof options.title ===
-              'string'
-                ? options.title
-                : route.name;
+          const onLongPress = () => {
+            navigation.emit({ type: 'tabLongPress', target: route.key });
+          };
 
-            const color =
-              isFocused
-                ? colors.primary
-                : colors.textSecondary;
-
-            const onPress =
-              () => {
-                const event =
-                  navigation.emit({
-                    type: 'tabPress',
-                    target:
-                      route.key,
-                    canPreventDefault:
-                      true,
-                  });
-
-                if (
-                  !isFocused &&
-                  !event.defaultPrevented
-                ) {
-                  navigation.navigate(
-                    route.name,
-                    route.params
-                  );
-                }
-              };
-
-            const onLongPress =
-              () => {
-                navigation.emit({
-                  type:
-                    'tabLongPress',
-                  target:
-                    route.key,
-                });
-              };
-
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="button"
-                accessibilityState={
-                  isFocused
-                    ? {
-                        selected:
-                          true,
-                      }
-                    : {}
-                }
-                accessibilityLabel={
-                  options.tabBarAccessibilityLabel
-                }
-                testID={
-                  options.tabBarButtonTestID
-                }
-                onPress={
-                  onPress
-                }
-                onLongPress={
-                  onLongPress
-                }
-                style={
-                  styles.tabItem
-                }
-              >
-                <Ionicons
-                  name={
-                    isFocused
-                      ? icons.active
-                      : icons.inactive
-                  }
-                  size={
-                    routeName ===
-                      'index' ||
-                    routeName ===
-                      'workout'
-                      ? 20
-                      : 19
-                  }
-                  color={color}
-                />
-
-                <Text
-                  numberOfLines={
-                    1
-                  }
-                  style={[
-                    styles.tabLabel,
-                    {
-                      color,
-                    },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          }
-        )}
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel}
+              testID={options.tabBarButtonTestID}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={styles.tabItem}
+            >
+              <Ionicons
+                name={isFocused ? icons.active : icons.inactive}
+                size={routeName === 'index' || routeName === 'workout' ? 20 : 19}
+                color={color}
+              />
+              <Text numberOfLines={1} style={[styles.tabLabel, { color }]}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
 }
 
 export default function TabsLayout() {
+  const { colors } = useAppearance();
+
   return (
     <Tabs
-      tabBar={(props) => (
-        <ApolloTabBar
-          {...props}
-        />
-      )}
+      tabBar={(props) => <ApolloTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-
-        sceneStyle: {
-          backgroundColor:
-            colors.background,
-        },
-
-        tabBarHideOnKeyboard:
-          true,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarHideOnKeyboard: true,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Today',
-        }}
-      />
-
-      <Tabs.Screen
-        name="food"
-        options={{
-          title: 'Food',
-        }}
-      />
-
-      <Tabs.Screen
-        name="workout"
-        options={{
-          title: 'Workout',
-        }}
-      />
-
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: 'Progress',
-        }}
-      />
-
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Today' }} />
+      <Tabs.Screen name="food" options={{ title: 'Food' }} />
+      <Tabs.Screen name="workout" options={{ title: 'Workout' }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }
 
-const styles =
-  StyleSheet.create({
-    tabBarLayer: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-
-      alignItems: 'center',
-    },
-
-    capsule: {
-      height: 64,
-
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'space-between',
-
-      paddingHorizontal: 10,
-
-      backgroundColor:
-        colors.surface,
-
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-
-      borderRadius: 32,
-
-      elevation: 12,
-
-      shadowColor:
-        '#000000',
-      shadowOffset: {
-        width: 0,
-        height: 6,
-      },
-      shadowOpacity: 0.28,
-      shadowRadius: 14,
-    },
-
-    tabItem: {
-      flex: 1,
-      height: '100%',
-
-      alignItems: 'center',
-      justifyContent:
-        'center',
-
-      borderRadius: 18,
-    },
-
-    tabLabel: {
-      marginTop: 2,
-
-      fontSize: 9,
-      fontWeight: '700',
-    },
-  });
+const styles = StyleSheet.create({
+  tabBarLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+  },
+  capsule: {
+    height: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: 32,
+    elevation: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 14,
+  },
+  tabItem: {
+    flex: 1,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+  },
+  tabLabel: {
+    marginTop: 2,
+    fontSize: 9,
+    fontWeight: '700',
+  },
+});

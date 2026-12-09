@@ -13,12 +13,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   borderRadius,
-  colors,
   fontSize,
   spacing,
+  type ThemeColors,
 } from '../../constants/theme';
 
 import RunMap, { type RunMapHandle } from '../../components/RunMap';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useRun } from '../../context/RunContext';
 
 type RunStatus =
@@ -69,6 +70,8 @@ type RoutePoint = {
 export default function RunTrackerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const {
     saveRun,
@@ -1331,8 +1334,8 @@ export default function RunTrackerScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:
@@ -1893,4 +1896,5 @@ const styles =
     pressed: {
       opacity: 0.8,
     },
-  });
+    });
+}

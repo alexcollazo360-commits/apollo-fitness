@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
-    ActivityIndicator, Alert, Platform, Pressable, ScrollView,
-    StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Alert, Platform, Pressable, ScrollView,
+  StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,8 @@ import AppCard from '../../components/AppCard';
 import ExercisePersonalRecord from '../../components/ExercisePersonalRecord';
 import PreviousExercisePerformance from '../../components/PreviousExercisePerformance';
 import { exerciseLibrary, type ExerciseLibraryItem } from '../../constants/exercises';
-import { borderRadius, colors, fontSize, spacing } from '../../constants/theme';
+import { borderRadius, fontSize, spacing, type ThemeColors } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useWorkout, type WorkoutSet } from '../../context/WorkoutContext';
 
 function elapsed(seconds: number) {
@@ -38,6 +39,8 @@ type RowProps = {
 };
 
 function SetRow({ set, deleting, save, toggle, remove }: RowProps) {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [weight, setWeight] = useState(set.weight === null ? '' : String(set.weight));
   const [reps, setReps] = useState(set.reps === null ? '' : String(set.reps));
   const [saving, setSaving] = useState(false);
@@ -83,6 +86,8 @@ function SetRow({ set, deleting, save, toggle, remove }: RowProps) {
 }
 
 export default function StrengthWorkoutScreen() {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
@@ -410,7 +415,8 @@ export default function StrengthWorkoutScreen() {
   );
 }
 
-const styles=StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   screen:{flex:1,backgroundColor:colors.background},center:{flex:1,backgroundColor:colors.background,alignItems:'center',justifyContent:'center',gap:spacing.md},
   content:{paddingHorizontal:spacing.lg,gap:spacing.lg},topBar:{flexDirection:'row',alignItems:'center',minHeight:48},back:{width:44,height:44,borderRadius:22,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border,alignItems:'center',justifyContent:'center'},
   topTitle:{flex:1,alignItems:'center',paddingHorizontal:spacing.sm},spacer:{width:44},eyebrow:{color:colors.primary,fontSize:10,fontWeight:'800',letterSpacing:2},title:{color:colors.text,fontSize:fontSize.subtitle,fontWeight:'700',marginTop:2,textAlign:'center'},
@@ -438,3 +444,4 @@ const styles=StyleSheet.create({
   selectedSummaryName:{color:colors.text,fontSize:fontSize.body,fontWeight:'800',marginTop:3},
   primary:{minHeight:52,borderRadius:26,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center'},primaryText:{color:colors.background,fontSize:fontSize.body,fontWeight:'900'},finish:{minHeight:60,borderRadius:30,backgroundColor:colors.primary,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.sm},finishText:{color:colors.background,fontSize:fontSize.body,fontWeight:'900'},discard:{minHeight:48,borderRadius:24,borderWidth:1,borderColor:colors.danger,alignItems:'center',justifyContent:'center'},discardText:{color:colors.danger,fontSize:fontSize.small,fontWeight:'800'},disabled:{opacity:.5},
 });
+}

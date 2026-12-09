@@ -1,21 +1,23 @@
 import {
-    forwardRef,
-    useImperativeHandle,
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
 } from 'react';
 import {
-    StyleSheet,
-    Text,
-    View,
-    type StyleProp,
-    type ViewStyle,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 
 import {
-    borderRadius,
-    colors,
-    fontSize,
-    spacing,
+  borderRadius,
+  fontSize,
+  spacing,
+  type ThemeColors,
 } from '../constants/theme';
+import { useAppearance } from '../context/AppearanceContext';
 
 export type RunMapPoint = {
   latitude: number;
@@ -42,6 +44,9 @@ type RunMapProps = {
 
 const RunMap = forwardRef<RunMapHandle, RunMapProps>(
   function RunMap({ style }, ref) {
+    const { colors } = useAppearance();
+    const styles = useMemo(() => createStyles(colors), [colors]);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -68,41 +73,43 @@ const RunMap = forwardRef<RunMapHandle, RunMapProps>(
   }
 );
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.xl,
-  },
-  badge: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: borderRadius.xl,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    marginBottom: spacing.md,
-  },
-  badgeText: {
-    color: colors.primary,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  title: {
-    color: colors.text,
-    fontSize: fontSize.subtitle,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    fontSize: fontSize.small,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-    maxWidth: 300,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      paddingHorizontal: spacing.xl,
+    },
+    badge: {
+      borderWidth: 1,
+      borderColor: colors.primary,
+      borderRadius: borderRadius.xl,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 6,
+      marginBottom: spacing.md,
+    },
+    badgeText: {
+      color: colors.primary,
+      fontSize: 9,
+      fontWeight: '800',
+      letterSpacing: 1,
+    },
+    title: {
+      color: colors.text,
+      fontSize: fontSize.subtitle,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    subtitle: {
+      color: colors.textSecondary,
+      fontSize: fontSize.small,
+      lineHeight: 18,
+      textAlign: 'center',
+      marginTop: spacing.sm,
+      maxWidth: 300,
+    },
+  });
+}
 
 export default RunMap;

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 
 import {
   useEffect,
+  useMemo,
   useState,
 } from 'react';
 
@@ -21,9 +22,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import AppCard from '../../components/AppCard';
+import { useAppearance } from '../../context/AppearanceContext';
 
 import {
-  colors,
+  type ThemeColors,
   fontSize,
   spacing,
 } from '../../constants/theme';
@@ -65,6 +67,9 @@ function roundNutrition(
 }
 
 export default function FoodScreen() {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const insets = useSafeAreaInsets();
 
   const router = useRouter();
@@ -2666,8 +2671,8 @@ export default function FoodScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     screen: {
       flex: 1,
 
@@ -4297,4 +4302,5 @@ const styles =
 
       fontWeight: '600',
     },
-  });
+    });
+}

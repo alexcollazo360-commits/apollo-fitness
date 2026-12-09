@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import {
-    colors,
-    fontSize,
-    spacing,
+  type ThemeColors,
+  fontSize,
+  spacing,
 } from '../constants/theme';
 
+import { useAppearance } from '../context/AppearanceContext';
 import { supabase } from '../lib/supabase';
 
 type PreviousSet = {
@@ -34,6 +35,8 @@ type Props = {
 export default function PreviousExercisePerformance({
   exerciseName,
 }: Props) {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [
     performance,
     setPerformance,
@@ -436,8 +439,8 @@ export default function PreviousExercisePerformance({
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     container: {
       backgroundColor:
         colors.surfaceSecondary,
@@ -553,3 +556,4 @@ const styles =
         fontSize.small,
     },
   });
+}

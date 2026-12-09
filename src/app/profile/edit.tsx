@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -13,13 +13,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../../components/AppCard';
 import {
-  colors,
+  type ThemeColors,
   fontSize,
   spacing,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
 
 export default function EditProfileScreen() {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -413,8 +416,8 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:
@@ -530,3 +533,4 @@ const styles =
       fontWeight: '600',
     },
   });
+}

@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -12,7 +11,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
+  View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -20,14 +19,16 @@ import Svg, { Circle } from 'react-native-svg';
 import AppCard from '../../components/AppCard';
 import {
   borderRadius,
-  colors,
   fontSize,
   spacing,
+  type ThemeColors,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useFood } from '../../context/FoodContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useProgress } from '../../context/ProgressContext';
 import { useWorkout } from '../../context/WorkoutContext';
+import { useDailySteps } from '../../hooks/useDailySteps';
 
 type Meal =
   | 'Breakfast'
@@ -70,31 +71,13 @@ function getProgress(
   );
 }
 
-function getDefaultMeal(): Meal {
-  const hour = new Date().getHours();
-
-  if (hour < 11) {
-    return 'Breakfast';
-  }
-
-  if (hour < 16) {
-    return 'Lunch';
-  }
-
-  if (hour < 21) {
-    return 'Dinner';
-  }
-
-  return 'Snacks';
-}
-
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const {
-    foodEntries,
-    addFoodEntry,
-  } = useFood();
+  const { foodEntries } = useFood();
+  const { steps, goal, status: stepsStatus, error: stepsError, connect, refresh, loading: stepsLoading } = useDailySteps();
 
   const {
     profile,
@@ -111,7 +94,6 @@ export default function TodayScreen() {
     activeWorkout,
     workoutHistory,
     historyLoading,
-    startWorkout,
   } = useWorkout();
 
   const [
@@ -120,75 +102,14 @@ export default function TodayScreen() {
   ] = useState(false);
 
   const [
-    foodModalVisible,
-    setFoodModalVisible,
-  ] = useState(false);
-
-  const [
-    workoutModalVisible,
-    setWorkoutModalVisible,
-  ] = useState(false);
-
-  const [
     weightModalVisible,
     setWeightModalVisible,
-  ] = useState(false);
-
-  const [
-    savingFood,
-    setSavingFood,
-  ] = useState(false);
-
-  const [
-    startingWorkout,
-    setStartingWorkout,
   ] = useState(false);
 
   const [
     savingWeight,
     setSavingWeight,
   ] = useState(false);
-
-  const [
-    foodName,
-    setFoodName,
-  ] = useState('');
-
-  const [
-    calories,
-    setCalories,
-  ] = useState('');
-
-  const [
-    protein,
-    setProtein,
-  ] = useState('');
-
-  const [
-    carbs,
-    setCarbs,
-  ] = useState('');
-
-  const [
-    fat,
-    setFat,
-  ] = useState('');
-
-  const [
-    serving,
-    setServing,
-  ] = useState('');
-
-  const [
-    selectedMeal,
-    setSelectedMeal,
-  ] =
-    useState<Meal>('Breakfast');
-
-  const [
-    workoutName,
-    setWorkoutName,
-  ] = useState('');
 
   const [
     quickWeight,
@@ -422,167 +343,26 @@ export default function TodayScreen() {
     );
   }
 
-  function resetFoodForm() {
-    setFoodName('');
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFat('');
-    setServing('');
-    setSelectedMeal(
-      'Breakfast'
-    );
-  }
-
-  function openFoodModal(
-    meal?: Meal
-  ) {
+  function goToAddFood(meal?: Meal) {
     setFabOpen(false);
 
-    resetFoodForm();
-
-    setSelectedMeal(
-      meal ??
-        getDefaultMeal()
-    );
-
-    setFoodModalVisible(
-      true
-    );
+    router.push({
+      pathname: '/food/add',
+      params: meal
+        ? { meal }
+        : {},
+    });
   }
 
-  function closeFoodModal() {
-    if (savingFood) {
-      return;
-    }
-
-    resetFoodForm();
-
-    setFoodModalVisible(
-      false
-    );
-  }
-
-  async function handleSaveFood() {
-    if (
-      !foodName.trim()
-    ) {
-      showMessage(
-        'Food name required',
-        'Enter a food name before saving.'
-      );
-
-      return;
-    }
-
-    setSavingFood(true);
-
-    try {
-      await addFoodEntry({
-        name:
-          foodName.trim(),
-
-        calories:
-          Number(calories) ||
-          0,
-
-        protein:
-          Number(protein) ||
-          0,
-
-        carbs:
-          Number(carbs) ||
-          0,
-
-        fat:
-          Number(fat) ||
-          0,
-
-        serving:
-          serving.trim(),
-
-        meal:
-          selectedMeal,
-      });
-
-      resetFoodForm();
-
-      setFoodModalVisible(
-        false
-      );
-    } finally {
-      setSavingFood(false);
-    }
-  }
-
-  function openWorkoutModal() {
+  function goToStartWorkout() {
     setFabOpen(false);
 
-    setWorkoutName('');
-
-    setWorkoutModalVisible(
-      true
-    );
-  }
-
-  function closeWorkoutModal() {
-    if (
-      startingWorkout
-    ) {
+    if (activeWorkout) {
+      router.push('/workout/strength');
       return;
     }
 
-    setWorkoutName('');
-
-    setWorkoutModalVisible(
-      false
-    );
-  }
-
-  async function handleStartWorkout() {
-    const name =
-      workoutName.trim() ===
-      ''
-        ? 'Workout'
-        : workoutName.trim();
-
-    setStartingWorkout(
-      true
-    );
-
-    try {
-      const success =
-        await startWorkout(
-          name
-        );
-
-      if (!success) {
-        showMessage(
-          'Unable to start workout',
-          'There was a problem creating your workout.'
-        );
-
-        return;
-      }
-
-      setWorkoutName('');
-
-      setWorkoutModalVisible(
-        false
-      );
-    } finally {
-      setStartingWorkout(
-        false
-      );
-    }
-  }
-
-  function handleContinueWorkout() {
-    setWorkoutModalVisible(
-      false
-    );
-
-    goToWorkout();
+    router.push('/workout/start');
   }
 
   function openWeightModal() {
@@ -745,6 +525,49 @@ export default function TodayScreen() {
             ) : null}
           </View>
         </View>
+
+        <AppCard>
+          <View style={styles.cardHeader}>
+            <View>
+              <Text style={styles.cardTitle}>Daily Steps</Text>
+              <Text style={styles.cardSubtitle}>Activity from Apple Health or Health Connect</Text>
+            </View>
+            <Ionicons name="footsteps-outline" size={22} color={colors.primary} />
+          </View>
+          {stepsStatus === 'connected' && steps !== null ? (
+            <View style={styles.stepsBody}>
+              <View style={styles.stepsNumbers}>
+                <Text style={styles.stepsValue}>{steps.toLocaleString()}</Text>
+                <Text style={styles.stepsGoal}>of {goal.toLocaleString()} steps</Text>
+              </View>
+              <View style={styles.stepsTrack}>
+                <View style={[styles.stepsFill, { width: `${getProgress(steps, goal)}%` }]} />
+              </View>
+              <View style={styles.stepsFooter}>
+                <Text style={styles.stepsMeta}>{Math.max(goal - steps, 0).toLocaleString()} remaining</Text>
+                <Pressable onPress={() => void refresh()} disabled={stepsLoading} hitSlop={10}>
+                  <Text style={styles.accentText}>{stepsLoading ? 'SYNCING' : 'REFRESH'}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.stepsBody}>
+              <Text style={styles.stepsMessage}>
+                {stepsStatus === 'unsupported'
+                  ? 'Step tracking is available in an iOS or Android development build.'
+                  : stepsStatus === 'error'
+                    ? (stepsError ?? 'Unable to read step data. Check health permissions.')
+                    : 'Connect your device health app to see your real daily steps.'}
+              </Text>
+              {stepsStatus !== 'unsupported' && (
+                <Pressable onPress={() => void connect()} disabled={stepsLoading} style={styles.stepsConnect}>
+                  {stepsLoading ? <ActivityIndicator color={colors.background} size="small" /> :
+                    <Text style={styles.stepsConnectText}>{stepsStatus === 'error' ? 'TRY AGAIN' : 'CONNECT HEALTH'}</Text>}
+                </Pressable>
+              )}
+            </View>
+          )}
+        </AppCard>
 
         <AppCard>
           <View
@@ -1110,7 +933,7 @@ export default function TodayScreen() {
                 <Pressable
                   key={meal}
                   onPress={() =>
-                    openFoodModal(
+                    goToAddFood(
                       meal
                     )
                   }
@@ -1268,7 +1091,7 @@ export default function TodayScreen() {
             activeWorkout ? (
             <Pressable
               onPress={
-                goToWorkout
+                goToStartWorkout
               }
               style={({
                 pressed,
@@ -1461,7 +1284,7 @@ export default function TodayScreen() {
           ) : (
             <Pressable
               onPress={
-                openWorkoutModal
+                goToStartWorkout
               }
               style={({
                 pressed,
@@ -1778,7 +1601,7 @@ export default function TodayScreen() {
           >
             <Pressable
               onPress={() =>
-                openFoodModal()
+                goToAddFood()
               }
               style={({
                 pressed,
@@ -1820,7 +1643,7 @@ export default function TodayScreen() {
 
             <Pressable
               onPress={
-                openWorkoutModal
+                goToStartWorkout
               }
               style={({
                 pressed,
@@ -1944,582 +1767,6 @@ export default function TodayScreen() {
           />
         </Pressable>
       </View>
-
-      <Modal
-        visible={
-          foodModalVisible
-        }
-        transparent
-        animationType="fade"
-        onRequestClose={
-          closeFoodModal
-        }
-      >
-        <KeyboardAvoidingView
-          style={
-            styles.modalOverlay
-          }
-          behavior={
-            Platform.OS ===
-            'ios'
-              ? 'padding'
-              : undefined
-          }
-        >
-          <View
-            style={
-              styles.largeModalCard
-            }
-          >
-            <View
-              style={
-                styles.modalHeader
-              }
-            >
-              <View>
-                <Text
-                  style={
-                    styles.modalTitle
-                  }
-                >
-                  Add Food
-                </Text>
-
-                <Text
-                  style={
-                    styles.modalSubtitle
-                  }
-                >
-                  Log food without
-                  leaving Today.
-                </Text>
-              </View>
-
-              <Pressable
-                onPress={
-                  closeFoodModal
-                }
-                disabled={
-                  savingFood
-                }
-                hitSlop={12}
-              >
-                <Text
-                  style={
-                    styles.closeText
-                  }
-                >
-                  ✕
-                </Text>
-              </Pressable>
-            </View>
-
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={
-                styles.modalScrollContent
-              }
-            >
-              <View
-                style={
-                  styles.inputGroup
-                }
-              >
-                <Text
-                  style={
-                    styles.label
-                  }
-                >
-                  FOOD NAME
-                </Text>
-
-                <TextInput
-                  style={
-                    styles.input
-                  }
-                  value={
-                    foodName
-                  }
-                  onChangeText={
-                    setFoodName
-                  }
-                  placeholder="Example: Grilled Chicken"
-                  placeholderTextColor={
-                    colors.textSecondary
-                  }
-                />
-              </View>
-
-              <View
-                style={
-                  styles.inputGroup
-                }
-              >
-                <Text
-                  style={
-                    styles.label
-                  }
-                >
-                  CALORIES
-                </Text>
-
-                <TextInput
-                  style={
-                    styles.input
-                  }
-                  value={
-                    calories
-                  }
-                  onChangeText={
-                    setCalories
-                  }
-                  placeholder="0"
-                  placeholderTextColor={
-                    colors.textSecondary
-                  }
-                  keyboardType="numeric"
-                />
-              </View>
-                            <View
-                style={
-                  styles.macroInputs
-                }
-              >
-                <View
-                  style={
-                    styles.macroInput
-                  }
-                >
-                  <Text
-                    style={
-                      styles.label
-                    }
-                  >
-                    PROTEIN
-                  </Text>
-
-                  <TextInput
-                    style={
-                      styles.input
-                    }
-                    value={
-                      protein
-                    }
-                    onChangeText={
-                      setProtein
-                    }
-                    placeholder="0"
-                    placeholderTextColor={
-                      colors.textSecondary
-                    }
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                <View
-                  style={
-                    styles.macroInput
-                  }
-                >
-                  <Text
-                    style={
-                      styles.label
-                    }
-                  >
-                    CARBS
-                  </Text>
-
-                  <TextInput
-                    style={
-                      styles.input
-                    }
-                    value={
-                      carbs
-                    }
-                    onChangeText={
-                      setCarbs
-                    }
-                    placeholder="0"
-                    placeholderTextColor={
-                      colors.textSecondary
-                    }
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                <View
-                  style={
-                    styles.macroInput
-                  }
-                >
-                  <Text
-                    style={
-                      styles.label
-                    }
-                  >
-                    FAT
-                  </Text>
-
-                  <TextInput
-                    style={
-                      styles.input
-                    }
-                    value={
-                      fat
-                    }
-                    onChangeText={
-                      setFat
-                    }
-                    placeholder="0"
-                    placeholderTextColor={
-                      colors.textSecondary
-                    }
-                    keyboardType="numeric"
-                  />
-                </View>
-              </View>
-
-              <View
-                style={
-                  styles.inputGroup
-                }
-              >
-                <Text
-                  style={
-                    styles.label
-                  }
-                >
-                  SERVING
-                </Text>
-
-                <TextInput
-                  style={
-                    styles.input
-                  }
-                  value={
-                    serving
-                  }
-                  onChangeText={
-                    setServing
-                  }
-                  placeholder="Example: 100g"
-                  placeholderTextColor={
-                    colors.textSecondary
-                  }
-                />
-              </View>
-
-              <View
-                style={
-                  styles.inputGroup
-                }
-              >
-                <Text
-                  style={
-                    styles.label
-                  }
-                >
-                  MEAL
-                </Text>
-
-                <View
-                  style={
-                    styles.mealRow
-                  }
-                >
-                  {MEALS.map(
-                    (
-                      mealOption
-                    ) => {
-                      const isSelected =
-                        selectedMeal ===
-                        mealOption;
-
-                      return (
-                        <Pressable
-                          key={
-                            mealOption
-                          }
-                          style={[
-                            styles.mealButton,
-
-                            isSelected &&
-                              styles.mealButtonSelected,
-                          ]}
-                          onPress={() =>
-                            setSelectedMeal(
-                              mealOption
-                            )
-                          }
-                        >
-                          <Text
-                            style={[
-                              styles.mealButtonText,
-
-                              isSelected &&
-                                styles.mealButtonTextSelected,
-                            ]}
-                          >
-                            {
-                              mealOption
-                            }
-                          </Text>
-                        </Pressable>
-                      );
-                    }
-                  )}
-                </View>
-              </View>
-
-              <Pressable
-                onPress={
-                  handleSaveFood
-                }
-                disabled={
-                  savingFood
-                }
-                style={[
-                  styles.primaryButton,
-
-                  savingFood &&
-                    styles.disabledButton,
-                ]}
-              >
-                {savingFood ? (
-                  <ActivityIndicator
-                    color={
-                      colors.background
-                    }
-                  />
-                ) : (
-                  <Text
-                    style={
-                      styles.primaryButtonText
-                    }
-                  >
-                    ADD FOOD
-                  </Text>
-                )}
-              </Pressable>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      <Modal
-        visible={
-          workoutModalVisible
-        }
-        transparent
-        animationType="fade"
-        onRequestClose={
-          closeWorkoutModal
-        }
-      >
-        <View
-          style={
-            styles.modalOverlay
-          }
-        >
-          <View
-            style={
-              styles.modalCard
-            }
-          >
-            <View
-              style={
-                styles.modalHeader
-              }
-            >
-              <View>
-                <Text
-                  style={
-                    styles.modalTitle
-                  }
-                >
-                  {activeWorkout
-                    ? 'Resume Workout'
-                    : 'Start Workout'}
-                </Text>
-
-                <Text
-                  style={
-                    styles.modalSubtitle
-                  }
-                >
-                  {activeWorkout
-                    ? 'Your workout is still active.'
-                    : 'Create a new training session.'}
-                </Text>
-              </View>
-
-              <Pressable
-                onPress={
-                  closeWorkoutModal
-                }
-                disabled={
-                  startingWorkout
-                }
-                hitSlop={12}
-              >
-                <Text
-                  style={
-                    styles.closeText
-                  }
-                >
-                  ✕
-                </Text>
-              </Pressable>
-            </View>
-
-            {activeWorkout ? (
-              <>
-                <View
-                  style={
-                    styles.activeWorkoutBox
-                  }
-                >
-                  <Text
-                    style={
-                      styles.activeWorkoutLabel
-                    }
-                  >
-                    ACTIVE WORKOUT
-                  </Text>
-
-                  <Text
-                    style={
-                      styles.activeWorkoutName
-                    }
-                  >
-                    {
-                      activeWorkout.name
-                    }
-                  </Text>
-
-                  <View
-                    style={
-                      styles.modalWorkoutStats
-                    }
-                  >
-                    <Text
-                      style={
-                        styles.secondaryText
-                      }
-                    >
-                      {
-                        activeWorkout
-                          .exercises
-                          .length
-                      }{' '}
-                      exercises
-                    </Text>
-
-                    <Text
-                      style={
-                        styles.secondaryText
-                      }
-                    >
-                      {activeWorkout.exercises.reduce(
-                        (
-                          total,
-                          exercise
-                        ) =>
-                          total +
-                          exercise
-                            .sets
-                            .length,
-                        0
-                      )}{' '}
-                      sets
-                    </Text>
-                  </View>
-                </View>
-
-                <Pressable
-                  onPress={
-                    handleContinueWorkout
-                  }
-                  style={
-                    styles.primaryButton
-                  }
-                >
-                  <Text
-                    style={
-                      styles.primaryButtonText
-                    }
-                  >
-                    CONTINUE TRAINING
-                  </Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <View
-                  style={
-                    styles.inputGroup
-                  }
-                >
-                  <Text
-                    style={
-                      styles.label
-                    }
-                  >
-                    WORKOUT NAME
-                  </Text>
-
-                  <TextInput
-                    style={
-                      styles.input
-                    }
-                    value={
-                      workoutName
-                    }
-                    onChangeText={
-                      setWorkoutName
-                    }
-                    placeholder="Push Day"
-                    placeholderTextColor={
-                      colors.textSecondary
-                    }
-                  />
-                </View>
-
-                <Pressable
-                  onPress={
-                    handleStartWorkout
-                  }
-                  disabled={
-                    startingWorkout
-                  }
-                  style={[
-                    styles.primaryButton,
-
-                    startingWorkout &&
-                      styles.disabledButton,
-                  ]}
-                >
-                  {startingWorkout ? (
-                    <ActivityIndicator
-                      color={
-                        colors.background
-                      }
-                    />
-                  ) : (
-                    <Text
-                      style={
-                        styles.primaryButtonText
-                      }
-                    >
-                      START WORKOUT
-                    </Text>
-                  )}
-                </Pressable>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
 
       <Modal
         visible={
@@ -2727,8 +1974,8 @@ export default function TodayScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     root: {
       flex: 1,
       backgroundColor:
@@ -2829,6 +2076,18 @@ const styles =
       fontWeight: '800',
       letterSpacing: -1.25,
     },
+
+    stepsBody: { gap: 12, paddingTop: 10 },
+    stepsNumbers: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
+    stepsValue: { color: colors.text, fontSize: 30, fontWeight: '800' },
+    stepsGoal: { color: colors.textSecondary, fontSize: 11 },
+    stepsTrack: { height: 8, borderRadius: 8, backgroundColor: colors.surfaceSecondary, overflow: 'hidden' },
+    stepsFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 8 },
+    stepsFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stepsMeta: { color: colors.textSecondary, fontSize: 11 },
+    stepsMessage: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
+    stepsConnect: { alignSelf: 'flex-start', backgroundColor: colors.primary, paddingVertical: 11, paddingHorizontal: 16, borderRadius: 12, minWidth: 125, alignItems: 'center' },
+    stepsConnectText: { color: colors.background, fontWeight: '800', fontSize: 11, letterSpacing: 0.7 },
 
     cardHeader: {
       flexDirection: 'row',
@@ -3666,3 +2925,4 @@ const styles =
       flex: 1,
     },
   });
+}

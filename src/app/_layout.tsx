@@ -14,11 +14,10 @@ import {
 
 import {
   ActivityIndicator,
-  StyleSheet,
   View,
 } from 'react-native';
 
-import { colors } from '../constants/theme';
+import { AppearanceProvider, useAppearance } from '../context/AppearanceContext';
 
 import {
   ProfileProvider,
@@ -36,6 +35,7 @@ import { supabase } from '../lib/supabase';
 function AppNavigator() {
   const router = useRouter();
   const segments = useSegments();
+  const { colors } = useAppearance();
 
   const {
     profile,
@@ -187,7 +187,12 @@ function AppNavigator() {
   ) {
     return (
       <View
-        style={styles.loadingScreen}
+        style={{
+          flex: 1,
+          backgroundColor: colors.background,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         <ActivityIndicator
           size="large"
@@ -275,6 +280,20 @@ function AppNavigator() {
                 />
 
                 <Stack.Screen
+                  name="workout/start"
+                  options={{
+                    headerShown: false,
+                  }}
+                />
+
+                <Stack.Screen
+                  name="workout/strength"
+                  options={{
+                    headerShown: false,
+                  }}
+                />
+
+                <Stack.Screen
                   name="workout/run"
                   options={{
                     headerShown: false,
@@ -291,19 +310,10 @@ function AppNavigator() {
 
 export default function RootLayout() {
   return (
-    <ProfileProvider>
-      <AppNavigator />
-    </ProfileProvider>
+    <AppearanceProvider>
+      <ProfileProvider>
+        <AppNavigator />
+      </ProfileProvider>
+    </AppearanceProvider>
   );
 }
-
-const styles =
-  StyleSheet.create({
-    loadingScreen: {
-      flex: 1,
-      backgroundColor:
-        colors.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-  });

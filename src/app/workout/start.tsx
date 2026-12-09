@@ -1,29 +1,32 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../../components/AppCard';
 import {
-    borderRadius,
-    colors,
-    fontSize,
-    spacing,
+  borderRadius,
+  fontSize,
+  spacing,
+  type ThemeColors,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 import { useWorkout } from '../../context/WorkoutContext';
 
 export default function StartWorkoutScreen() {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
@@ -34,6 +37,8 @@ export default function StartWorkoutScreen() {
     startWorkoutFromTemplate,
   } = useWorkout();
 
+  const [workoutType, setWorkoutType] =
+    useState<'strength' | null>(null);
   const [workoutName, setWorkoutName] = useState('');
   const [startingQuick, setStartingQuick] = useState(false);
   const [startingTemplateId, setStartingTemplateId] =
@@ -56,7 +61,7 @@ export default function StartWorkoutScreen() {
     setStartingQuick(true);
     const name =
       workoutName.trim() === ''
-        ? 'Workout'
+        ? 'Weight Lifting'
         : workoutName.trim();
 
     const success = await startWorkout(name);
@@ -96,14 +101,16 @@ export default function StartWorkoutScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + spacing.md,
+            paddingTop: insets.top + spacing.sm,
             paddingBottom:
               Math.max(insets.bottom, 10) + spacing.xxl,
           },
@@ -112,7 +119,14 @@ export default function StartWorkoutScreen() {
         <View style={styles.topBar}>
           <Pressable
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (workoutType) {
+                setWorkoutType(null);
+                return;
+              }
+
+              router.back();
+            }}
           >
             <Ionicons
               name="chevron-back"
@@ -123,49 +137,121 @@ export default function StartWorkoutScreen() {
 
           <View style={styles.topTitle}>
             <Text style={styles.brand}>APOLLO ULTRA</Text>
-            <Text style={styles.title}>Start Workout</Text>
+            <Text style={styles.title}>
+              {workoutType
+                ? 'Weight Lifting'
+                : 'Start Workout'}
+            </Text>
           </View>
 
           <View style={styles.topSpacer} />
         </View>
 
-        <Text style={styles.intro}>
-          Choose how you want to train today.
-        </Text>
-
         {activeWorkout ? (
-          <AppCard>
-            <View style={styles.optionHeader}>
-              <View style={styles.optionIcon}>
+          <>
+            <Text style={styles.intro}>
+              You already have a weight lifting workout in progress.
+            </Text>
+
+            <AppCard>
+              <View style={styles.optionHeader}>
+                <View style={styles.optionIcon}>
+                  <Ionicons
+                    name="barbell-outline"
+                    size={22}
+                    color={colors.primary}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.optionTitle}>
+                    {activeWorkout.name}
+                  </Text>
+                  <Text style={styles.muted}>
+                    Continue your active weight lifting session.
+                  </Text>
+                </View>
+              </View>
+
+              <Pressable
+                style={styles.primaryButton}
+                onPress={() =>
+                  router.replace('/workout/strength')
+                }
+              >
+                <Text style={styles.primaryButtonText}>
+                  RESUME WORKOUT
+                </Text>
+              </Pressable>
+            </AppCard>
+          </>
+        ) : workoutType === null ? (
+          <>
+            <Text style={styles.intro}>
+              What kind of workout are you doing?
+            </Text>
+
+            <Pressable
+              style={styles.typeCard}
+              onPress={() => setWorkoutType('strength')}
+            >
+              <View style={styles.typeIcon}>
                 <Ionicons
                   name="barbell-outline"
-                  size={22}
+                  size={30}
                   color={colors.primary}
                 />
               </View>
+
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>
-                  Workout in progress
+                <Text style={styles.typeTitle}>
+                  Weight Lifting
                 </Text>
-                <Text style={styles.muted}>
-                  {activeWorkout.name}
+                <Text style={styles.typeDescription}>
+                  Track exercises, sets, reps, weight, previous performance, and PRs.
                 </Text>
               </View>
-            </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={22}
+                color={colors.textSecondary}
+              />
+            </Pressable>
 
             <Pressable
-              style={styles.primaryButton}
-              onPress={() =>
-                router.replace('/workout/strength')
-              }
+              style={styles.typeCard}
+              onPress={() => router.push('/workout/run')}
             >
-              <Text style={styles.primaryButtonText}>
-                RESUME WORKOUT
-              </Text>
+              <View style={styles.typeIcon}>
+                <Ionicons
+                  name="fitness-outline"
+                  size={30}
+                  color={colors.primary}
+                />
+              </View>
+
+              <View style={styles.flex}>
+                <Text style={styles.typeTitle}>
+                  Run
+                </Text>
+                <Text style={styles.typeDescription}>
+                  Track distance, time, pace, calories, GPS, and your route.
+                </Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={22}
+                color={colors.textSecondary}
+              />
             </Pressable>
-          </AppCard>
+          </>
         ) : (
           <>
+            <Text style={styles.intro}>
+              Start from scratch or use one of your saved routines.
+            </Text>
+
             <AppCard>
               <View style={styles.optionHeader}>
                 <View style={styles.optionIcon}>
@@ -180,7 +266,7 @@ export default function StartWorkoutScreen() {
                     Quick Start
                   </Text>
                   <Text style={styles.muted}>
-                    Start an empty strength workout and choose exercises from the library.
+                    Start an empty weight lifting workout and choose exercises from the library.
                   </Text>
                 </View>
               </View>
@@ -210,7 +296,7 @@ export default function StartWorkoutScreen() {
                 }
               >
                 {startingQuick ? (
-                  <ActivityIndicator color={colors.background} />
+                  <ActivityIndicator color="#07150D" />
                 ) : (
                   <Text style={styles.primaryButtonText}>
                     QUICK START
@@ -224,7 +310,7 @@ export default function StartWorkoutScreen() {
                 Saved Templates
               </Text>
               <Text style={styles.sectionSubtitle}>
-                Start one of your reusable routines.
+                Start one of your reusable weight lifting routines.
               </Text>
             </View>
 
@@ -238,7 +324,7 @@ export default function StartWorkoutScreen() {
                   No saved templates yet
                 </Text>
                 <Text style={styles.muted}>
-                  Complete a workout and save it as a template to make future starts faster.
+                  Complete a weight lifting workout and save it as a template to make future starts faster.
                 </Text>
               </AppCard>
             ) : (
@@ -322,28 +408,31 @@ export default function StartWorkoutScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+      </View>
+    </>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
   },
   content: {
     paddingHorizontal: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   topBar: {
-    minHeight: 48,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: spacing.xs,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -356,7 +445,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   topSpacer: {
-    width: 44,
+    width: 40,
   },
   brand: {
     color: colors.primary,
@@ -375,9 +464,40 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     lineHeight: 21,
     textAlign: 'center',
-    marginTop: -spacing.sm,
+    marginTop: 0,
+    marginBottom: spacing.sm,
   },
   flex: { flex: 1 },
+  typeCard: {
+    minHeight: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  typeIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceSecondary,
+  },
+  typeTitle: {
+    color: colors.text,
+    fontSize: fontSize.title,
+    fontWeight: '800',
+  },
+  typeDescription: {
+    color: colors.textSecondary,
+    fontSize: fontSize.small,
+    lineHeight: 18,
+    marginTop: 4,
+  },
   optionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -427,7 +547,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryButtonText: {
-    color: colors.background,
+    color: '#07150D',
     fontSize: fontSize.body,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -511,3 +631,4 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.5 },
 });
+}

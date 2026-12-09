@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Apollo Fitness",
+    "name": "Apollo Ultra",
     "slug": "apollo-fitness",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,10 @@
     "ios": {
       "bundleIdentifier": "com.alexandercollazo.apollofitness",
       "icon": "./assets/expo.icon",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.alexandercollazo.apollofitness",
@@ -20,7 +23,10 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.health.READ_STEPS"
+      ]
     },
     "web": {
       "output": "static",
@@ -37,7 +43,17 @@
         }
       ],
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "@appeeky/expo-healthkit",
+        {
+          "healthSharePermission": "Allow Apollo Ultra to read your step count from Apple Health.",
+          "healthUpdatePermission": "Apollo Ultra does not currently write health data.",
+          "healthConnectPermissions": [
+            "READ_STEPS"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

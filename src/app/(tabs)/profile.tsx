@@ -1,89 +1,219 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
+
 import {
   Pressable,
+
   ScrollView,
+
   StyleSheet,
+
   Text,
+
   View,
 } from 'react-native';
 
+
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+
+
 import AppCard from '../../components/AppCard';
+
 import {
-  colors,
-  fontSize,
-  spacing,
+  type ThemeColors,
+  spacing
 } from '../../constants/theme';
+
+import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
 
+
+
 export default function ProfileScreen() {
+
   const insets = useSafeAreaInsets();
 
+
+
   const router = useRouter();
+
   const { profile } = useProfile();
 
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+
+
   const displayName =
+
     profile?.displayName?.trim() || 'Not set';
 
+
+
   const calorieTarget =
+
     profile?.dailyCalorieTarget ?? 2200;
 
+
+
   const proteinTarget =
+
     profile?.proteinTarget ?? 180;
 
+
+
   const carbTarget =
+
     profile?.carbTarget ?? 190;
 
+
+
   const fatTarget =
+
     profile?.fatTarget ?? 80;
 
+
+
   const height =
+
     profile?.heightInches === null ||
+
     profile?.heightInches === undefined
+
       ? 'Not set'
+
       : `${Math.floor(
+
           profile.heightInches / 12
+
         )} ft ${
+
           profile.heightInches % 12
+
         } in`;
 
+
+
   const currentWeight =
+
     profile?.currentWeight === null ||
+
     profile?.currentWeight === undefined
+
       ? 'Not set'
+
       : `${profile.currentWeight} lb`;
 
+
+
   const goalWeight =
+
     profile?.goalWeight === null ||
+
     profile?.goalWeight === undefined
+
       ? 'Not set'
+
       : `${profile.goalWeight} lb`;
 
+
+
   const fitnessGoal =
+
     profile?.fitnessGoal ?? 'Not set';
 
+
+
   const activityLevel =
+
     profile?.activityLevel ?? 'Not set';
+
+
+
+  const firstName =
+    profile?.displayName?.trim().split(/\s+/)[0] ||
+    'Apollo Athlete';
+
+  const initials =
+    profile?.displayName
+      ?.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || 'AU';
+
+  const currentWeightNumber =
+    profile?.currentWeight ?? null;
+
+  const goalWeightNumber =
+    profile?.goalWeight ?? null;
+
+  const weightRemaining =
+    currentWeightNumber !== null &&
+    goalWeightNumber !== null
+      ? Math.abs(
+          currentWeightNumber -
+            goalWeightNumber
+        )
+      : null;
+
+  const goalDirection =
+    currentWeightNumber !== null &&
+    goalWeightNumber !== null
+      ? currentWeightNumber >
+        goalWeightNumber
+        ? 'Lose Weight'
+        : currentWeightNumber <
+            goalWeightNumber
+          ? 'Gain Weight'
+          : 'Goal Reached'
+      : fitnessGoal;
+
+  const goalProgress =
+    currentWeightNumber !== null &&
+    goalWeightNumber !== null &&
+    currentWeightNumber > 0
+      ? Math.min(
+          Math.max(
+            goalWeightNumber /
+              currentWeightNumber,
+            0
+          ),
+          1
+        )
+      : 0;
+
+  const activityDisplay =
+    activityLevel === 'Not set'
+      ? 'Activity not set'
+      : activityLevel;
 
   const settings = [
     {
-      label: 'Edit Profile',
+      label: 'Personal Information',
+      icon: 'person-outline' as const,
       onPress: () =>
         router.push('/profile/edit'),
     },
     {
-      label: 'Update Goals',
+      label: 'Fitness Goals',
+      icon: 'radio-button-on-outline' as const,
       onPress: () =>
         router.push('/profile/goals'),
     },
     {
       label: 'Nutrition Settings',
+      icon: 'restaurant-outline' as const,
       onPress: () =>
         router.push('/profile/nutrition'),
     },
     {
       label: 'Account Settings',
+      icon: 'settings-outline' as const,
       onPress: () =>
         router.push('/profile/account'),
     },
@@ -92,12 +222,12 @@ export default function ProfileScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.container,
         {
           paddingTop:
-            insets.top +
-            spacing.md,
+            insets.top + spacing.md,
           paddingBottom:
             Math.max(
               insets.bottom,
@@ -107,309 +237,356 @@ export default function ProfileScreen() {
       ]}
     >
       <View style={styles.header}>
-        <Text
-          style={styles.screenTitle}
-        >
-          Profile
-        </Text>
+        <View style={styles.brandRow}>
+          <View style={styles.brandMark}>
+            <Text style={styles.brandMarkText}>
+              AU
+            </Text>
+          </View>
 
-        <Text
-          style={styles.subtitle}
-        >
-          Manage your fitness settings
-        </Text>
+          <View style={styles.brandCopy}>
+            <Text style={styles.brandName}>
+              APOLLO ULTRA
+            </Text>
+            <Text style={styles.brandTagline}>
+              TRACK TODAY. BUILD TOMORROW.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.profileHeading}>
+          <Text style={styles.screenTitle}>
+            Profile
+          </Text>
+          <Text style={styles.subtitle}>
+            Your goals, targets & preferences.
+          </Text>
+        </View>
       </View>
 
       <AppCard>
-        <View
-          style={styles.cardHeader}
+        <Pressable
+          style={styles.identityTop}
+          onPress={() =>
+            router.push('/profile/edit')
+          }
         >
-          <Text
-            style={styles.cardTitle}
-          >
-            Personal Information
-          </Text>
-
-          <Text
-            style={styles.accentText}
-          >
-            PROFILE
-          </Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Name
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {displayName}
-          </Text>
-        </View>
-
-        <View
-          style={styles.divider}
-        />
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Height
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {height}
-          </Text>
-        </View>
-
-        <View
-          style={styles.divider}
-        />
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Current Weight
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {currentWeight}
-          </Text>
-        </View>
-      </AppCard>
-
-      <AppCard>
-        <View
-          style={styles.cardHeader}
-        >
-          <Text
-            style={styles.cardTitle}
-          >
-            Fitness Goals
-          </Text>
-
-          <Text
-            style={styles.accentText}
-          >
-            GOALS
-          </Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Goal
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {fitnessGoal}
-          </Text>
-        </View>
-
-        <View
-          style={styles.divider}
-        />
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Goal Weight
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {goalWeight}
-          </Text>
-        </View>
-
-        <View
-          style={styles.divider}
-        />
-
-        <View style={styles.infoRow}>
-          <Text
-            style={styles.infoLabel}
-          >
-            Activity Level
-          </Text>
-
-          <Text
-            style={styles.infoValue}
-          >
-            {activityLevel}
-          </Text>
-        </View>
-      </AppCard>
-
-      <AppCard>
-        <View
-          style={styles.cardHeader}
-        >
-          <Text
-            style={styles.cardTitle}
-          >
-            Nutrition Targets
-          </Text>
-
-          <Text
-            style={styles.accentText}
-          >
-            DAILY
-          </Text>
-        </View>
-
-        <View
-          style={styles.targetRow}
-        >
-          <View
-            style={styles.targetItem}
-          >
-            <Text
-              style={styles.targetValue}
-            >
-              {calorieTarget.toLocaleString()}
-            </Text>
-
-            <Text
-              style={styles.targetLabel}
-            >
-              Calories
-            </Text>
-          </View>
-
-          <View
-            style={styles.targetItem}
-          >
-            <Text
-              style={styles.targetValue}
-            >
-              {proteinTarget}g
-            </Text>
-
-            <Text
-              style={styles.targetLabel}
-            >
-              Protein
-            </Text>
-          </View>
-        </View>
-
-        <View
-          style={styles.targetRow}
-        >
-          <View
-            style={styles.targetItem}
-          >
-            <Text
-              style={styles.targetValue}
-            >
-              {carbTarget}g
-            </Text>
-
-            <Text
-              style={styles.targetLabel}
-            >
-              Carbs
-            </Text>
-          </View>
-
-          <View
-            style={styles.targetItem}
-          >
-            <Text
-              style={styles.targetValue}
-            >
-              {fatTarget}g
-            </Text>
-
-            <Text
-              style={styles.targetLabel}
-            >
-              Fat
-            </Text>
-          </View>
-        </View>
-      </AppCard>
-
-      <AppCard>
-        <View
-          style={styles.cardHeader}
-        >
-          <Text
-            style={styles.cardTitle}
-          >
-            Settings
-          </Text>
-
-          <Text
-            style={styles.accentText}
-          >
-            ACCOUNT
-          </Text>
-        </View>
-
-        {settings.map(
-          (item, index) => (
-            <View key={item.label}>
-              <Pressable
-                style={
-                  styles.settingRow
-                }
-                onPress={
-                  item.onPress
-                }
-              >
-                <Text
-                  style={
-                    styles.settingText
-                  }
-                >
-                  {item.label}
-                </Text>
-
-                <Text
-                  style={
-                    styles.chevron
-                  }
-                >
-                  ›
-                </Text>
-              </Pressable>
-
-              {index <
-                settings.length -
-                  1 && (
-                <View
-                  style={
-                    styles.divider
-                  }
-                />
-              )}
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {initials}
+              </Text>
             </View>
-          )
-        )}
+
+            <View style={styles.avatarEditBadge}>
+              <Ionicons
+                name="pencil"
+                size={12}
+                color={colors.background}
+              />
+            </View>
+          </View>
+
+          <View style={styles.identityCopy}>
+            <Text style={styles.identityName}>
+              {firstName}
+            </Text>
+
+            <View style={styles.identityMetaRow}>
+              <View style={styles.statusDot} />
+              <Text style={styles.identityMeta}>
+                {goalDirection}
+              </Text>
+              <Text style={styles.metaDivider}>
+                •
+              </Text>
+              <Text style={styles.identityMeta}>
+                {activityDisplay}
+              </Text>
+            </View>
+          </View>
+
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={colors.textSecondary}
+          />
+        </Pressable>
+
+        <View style={styles.identityStats}>
+          <View style={styles.identityStat}>
+            <Text style={styles.identityStatValue}>
+              {currentWeightNumber !== null
+                ? `${currentWeightNumber} lbs`
+                : '—'}
+            </Text>
+            <Text style={styles.identityStatLabel}>
+              CURRENT
+            </Text>
+          </View>
+
+          <View style={styles.statDivider} />
+
+          <View style={styles.identityStat}>
+            <Text style={styles.identityStatValue}>
+              {goalWeightNumber !== null
+                ? `${goalWeightNumber} lbs`
+                : '—'}
+            </Text>
+            <Text style={styles.identityStatLabel}>
+              GOAL
+            </Text>
+          </View>
+
+          <View style={styles.statDivider} />
+
+          <View style={styles.identityStat}>
+            <Text style={styles.identityStatValue}>
+              {height}
+            </Text>
+            <Text style={styles.identityStatLabel}>
+              HEIGHT
+            </Text>
+          </View>
+        </View>
+      </AppCard>
+
+      <AppCard>
+        <Pressable
+          style={styles.cardHeader}
+          onPress={() =>
+            router.push('/profile/goals')
+          }
+        >
+          <Text style={styles.cardTitle}>
+            Goal Progress
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={19}
+            color={colors.textSecondary}
+          />
+        </Pressable>
+
+        <View style={styles.goalSummary}>
+          <Text style={styles.goalName}>
+            {goalDirection}
+          </Text>
+
+          {weightRemaining !== null ? (
+            <View style={styles.remainingWrap}>
+              <Text style={styles.remainingValue}>
+                {weightRemaining.toFixed(0)} lbs
+              </Text>
+              <Text style={styles.remainingLabel}>
+                remaining
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              {
+                width: `${Math.max(
+                  goalProgress * 100,
+                  currentWeightNumber !== null &&
+                    goalWeightNumber !== null
+                    ? 8
+                    : 0
+                )}%`,
+              },
+            ]}
+          />
+        </View>
+
+        <View style={styles.progressLabels}>
+          <Text style={styles.progressLabel}>
+            {currentWeightNumber !== null
+              ? `${currentWeightNumber} lbs`
+              : 'Current'}
+          </Text>
+          <Text style={styles.progressLabel}>
+            {goalWeightNumber !== null
+              ? `${goalWeightNumber} lbs`
+              : 'Goal'}
+          </Text>
+        </View>
+      </AppCard>
+
+      <AppCard>
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitle}>
+            Daily Targets
+          </Text>
+
+          <Pressable
+            onPress={() =>
+              router.push('/profile/nutrition')
+            }
+            hitSlop={10}
+          >
+            <Text style={styles.editText}>
+              Edit
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.targetGrid}>
+          <View style={styles.targetTile}>
+            <View
+              style={[
+                styles.metricIcon,
+                styles.calorieIcon,
+              ]}
+            >
+              <Ionicons
+                name="flame"
+                size={20}
+                color="#FF5A5F"
+              />
+            </View>
+            <View>
+              <Text style={styles.targetValue}>
+                {calorieTarget.toLocaleString()}
+              </Text>
+              <Text style={styles.targetLabel}>
+                Calories
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.targetTile}>
+            <View
+              style={[
+                styles.metricIcon,
+                styles.proteinIcon,
+              ]}
+            >
+              <Ionicons
+                name="barbell"
+                size={20}
+                color="#55B9FF"
+              />
+            </View>
+            <View>
+              <Text style={styles.targetValue}>
+                {proteinTarget}g
+              </Text>
+              <Text style={styles.targetLabel}>
+                Protein
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.targetTile}>
+            <View
+              style={[
+                styles.metricIcon,
+                styles.carbIcon,
+              ]}
+            >
+              <Ionicons
+                name="leaf"
+                size={20}
+                color="#F6B93B"
+              />
+            </View>
+            <View>
+              <Text style={styles.targetValue}>
+                {carbTarget}g
+              </Text>
+              <Text style={styles.targetLabel}>
+                Carbs
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.targetTile}>
+            <View
+              style={[
+                styles.metricIcon,
+                styles.fatIcon,
+              ]}
+            >
+              <Ionicons
+                name="water"
+                size={20}
+                color="#F6B93B"
+              />
+            </View>
+            <View>
+              <Text style={styles.targetValue}>
+                {fatTarget}g
+              </Text>
+              <Text style={styles.targetLabel}>
+                Fat
+              </Text>
+            </View>
+          </View>
+        </View>
+      </AppCard>
+
+      <AppCard>
+        <Text style={styles.cardTitle}>
+          Settings
+        </Text>
+
+        <View style={styles.settingsList}>
+          {settings.map(
+            (item, index) => (
+              <View key={item.label}>
+                <Pressable
+                  style={styles.settingRow}
+                  onPress={item.onPress}
+                >
+                  <View
+                    style={
+                      styles.settingLeft
+                    }
+                  >
+                    <Ionicons
+                      name={item.icon}
+                      size={20}
+                      color={colors.text}
+                    />
+                    <Text
+                      style={
+                        styles.settingText
+                      }
+                    >
+                      {item.label}
+                    </Text>
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={
+                      colors.textSecondary
+                    }
+                  />
+                </Pressable>
+
+                {index <
+                  settings.length - 1 && (
+                  <View
+                    style={styles.divider}
+                  />
+                )}
+              </View>
+            )
+          )}
+        </View>
       </AppCard>
     </ScrollView>
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:
@@ -418,76 +595,375 @@ const styles =
 
     container: {
       padding: spacing.lg,
-      paddingBottom:
-        spacing.xxl,
       gap: spacing.md,
     },
 
     header: {
-      marginBottom:
-        spacing.sm,
+      marginBottom: 2,
+      gap: 8,
+    },
+
+    brandRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+    },
+
+    brandMark: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor:
+        colors.surface,
+    },
+
+    brandMarkText: {
+      color: colors.text,
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 0.8,
+    },
+
+    brandCopy: {
+      flex: 1,
+      gap: 1,
+    },
+
+    brandName: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 2.2,
+    },
+
+    brandTagline: {
+      color:
+        colors.textSecondary,
+      fontSize: 8,
+      fontWeight: '700',
+      letterSpacing: 1.05,
+    },
+
+    profileHeading: {
+      marginTop: 14,
+      marginBottom: 8,
     },
 
     screenTitle: {
       color: colors.text,
-      fontSize:
-        fontSize.screenTitle,
-      fontWeight: '700',
+      fontSize: 34,
+      lineHeight: 37,
+      fontWeight: '800',
+      letterSpacing: -1.25,
     },
 
     subtitle: {
       color:
         colors.textSecondary,
-      fontSize:
-        fontSize.body,
-      marginTop:
-        spacing.xs,
+      fontSize: 11,
+      lineHeight: 15,
+      fontWeight: '600',
+      marginTop: 4,
+    },
+
+    identityTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+
+    avatarWrap: {
+      width: 72,
+      height: 72,
+      position: 'relative',
+    },
+
+    avatar: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      borderWidth: 2,
+      borderColor:
+        colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor:
+        colors.surfaceSecondary,
+    },
+
+    avatarText: {
+      color: colors.text,
+      fontSize: 24,
+      fontWeight: '800',
+      letterSpacing: -0.6,
+    },
+
+    avatarEditBadge: {
+      position: 'absolute',
+      right: -1,
+      bottom: 2,
+      width: 25,
+      height: 25,
+      borderRadius: 13,
+      backgroundColor:
+        colors.primary,
+      borderWidth: 3,
+      borderColor:
+        colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    identityCopy: {
+      flex: 1,
+      gap: 5,
+    },
+
+    identityName: {
+      color: colors.text,
+      fontSize: 22,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+    },
+
+    identityMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 5,
+    },
+
+    statusDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor:
+        colors.primary,
+    },
+
+    identityMeta: {
+      color:
+        colors.textSecondary,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+
+    metaDivider: {
+      color:
+        colors.textSecondary,
+      fontSize: 10,
+    },
+
+    identityStats: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      marginTop: spacing.lg,
+    },
+
+    identityStat: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      minHeight: 46,
+    },
+
+    identityStatValue: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+      letterSpacing: -0.35,
+    },
+
+    identityStatLabel: {
+      color:
+        colors.textSecondary,
+      fontSize: 8,
+      fontWeight: '700',
+      letterSpacing: 1,
+    },
+
+    statDivider: {
+      width: 1,
+      backgroundColor:
+        colors.border,
+      marginVertical: 3,
     },
 
     cardHeader: {
       flexDirection: 'row',
+      alignItems: 'center',
       justifyContent:
         'space-between',
-      alignItems: 'center',
       gap: spacing.md,
     },
 
     cardTitle: {
       color: colors.text,
-      fontSize:
-        fontSize.title,
+      fontSize: 18,
+      fontWeight: '700',
+      letterSpacing: -0.35,
+    },
+
+    goalSummary: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent:
+        'space-between',
+      gap: spacing.md,
+      marginTop: spacing.md,
+    },
+
+    goalName: {
+      flex: 1,
+      color: colors.text,
+      fontSize: 15,
       fontWeight: '600',
     },
 
-    accentText: {
-      color:
-        colors.primary,
-      fontSize:
-        fontSize.small,
-      fontWeight: '700',
-      letterSpacing: 1,
+    remainingWrap: {
+      alignItems: 'flex-end',
     },
 
-    infoRow: {
+    remainingValue: {
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: '800',
+    },
+
+    remainingLabel: {
+      color:
+        colors.textSecondary,
+      fontSize: 10,
+      marginTop: 1,
+    },
+
+    progressTrack: {
+      height: 12,
+      borderRadius: 999,
+      backgroundColor:
+        colors.surfaceSecondary,
+      overflow: 'hidden',
+      marginTop: spacing.md,
+    },
+
+    progressFill: {
+      height: '100%',
+      borderRadius: 999,
+      backgroundColor:
+        colors.primary,
+    },
+
+    progressLabels: {
+      flexDirection: 'row',
+      justifyContent:
+        'space-between',
+      marginTop: 8,
+    },
+
+    progressLabel: {
+      color:
+        colors.textSecondary,
+      fontSize: 10,
+      fontWeight: '600',
+    },
+
+    editText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+
+    targetGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginTop: spacing.md,
+    },
+
+    targetTile: {
+      width: '48%',
+      minHeight: 68,
+      borderRadius: 12,
+      backgroundColor:
+        colors.surfaceSecondary,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+
+    metricIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    calorieIcon: {
+      backgroundColor:
+        'rgba(255,90,95,0.10)',
+    },
+
+    proteinIcon: {
+      backgroundColor:
+        'rgba(85,185,255,0.10)',
+    },
+
+    carbIcon: {
+      backgroundColor:
+        'rgba(246,185,59,0.10)',
+    },
+
+    fatIcon: {
+      backgroundColor:
+        'rgba(246,185,59,0.10)',
+    },
+
+    targetValue: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '800',
+      letterSpacing: -0.3,
+    },
+
+    targetLabel: {
+      color:
+        colors.textSecondary,
+      fontSize: 10,
+      marginTop: 2,
+    },
+
+    settingsList: {
+      marginTop: spacing.sm,
+    },
+
+    settingRow: {
+      minHeight: 48,
       flexDirection: 'row',
       justifyContent:
         'space-between',
       alignItems: 'center',
-      gap: spacing.md,
+      paddingVertical: 8,
     },
 
-    infoLabel: {
-      color:
-        colors.textSecondary,
-      fontSize:
-        fontSize.body,
+    settingLeft: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
     },
 
-    infoValue: {
+    settingText: {
       color: colors.text,
-      fontSize:
-        fontSize.body,
-      fontWeight: '600',
+      fontSize: 14,
+      fontWeight: '500',
     },
 
     divider: {
@@ -495,56 +971,5 @@ const styles =
       backgroundColor:
         colors.border,
     },
-
-    targetRow: {
-      flexDirection: 'row',
-      gap: spacing.md,
-    },
-
-    targetItem: {
-      flex: 1,
-      backgroundColor:
-        colors.surfaceSecondary,
-      padding: spacing.md,
-      alignItems: 'center',
-      borderRadius: 12,
-    },
-
-    targetValue: {
-      color: colors.text,
-      fontSize:
-        fontSize.title,
-      fontWeight: '700',
-    },
-
-    targetLabel: {
-      color:
-        colors.textSecondary,
-      fontSize:
-        fontSize.small,
-      marginTop:
-        spacing.xs,
-    },
-
-    settingRow: {
-      flexDirection: 'row',
-      justifyContent:
-        'space-between',
-      alignItems: 'center',
-      paddingVertical:
-        spacing.sm,
-    },
-
-    settingText: {
-      color: colors.text,
-      fontSize:
-        fontSize.body,
-      fontWeight: '500',
-    },
-
-    chevron: {
-      color:
-        colors.textSecondary,
-      fontSize: 28,
-    },
-  });
+    });
+}

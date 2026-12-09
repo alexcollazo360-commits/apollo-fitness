@@ -16,11 +16,12 @@ import Svg, {
 
 import {
   borderRadius,
-  colors,
   fontSize,
   spacing,
+  type ThemeColors,
 } from '../constants/theme';
 
+import { useAppearance } from '../context/AppearanceContext';
 import type { WeightEntry } from '../context/ProgressContext';
 
 type WeightTrendChartProps = {
@@ -109,6 +110,9 @@ function formatChange(
 export default function WeightTrendChart({
   entries = [],
 }: WeightTrendChartProps) {
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { width } =
     useWindowDimensions();
 
@@ -766,8 +770,8 @@ export default function WeightTrendChart({
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
     container: {
       gap: spacing.md,
     },
@@ -810,8 +814,7 @@ const styles =
     },
 
     rangeButtonTextSelected: {
-      color:
-        colors.background,
+      color: "#07130B",
     },
 
     emptyContainer: {
@@ -900,3 +903,4 @@ const styles =
       textAlign: 'center',
     },
   });
+}
