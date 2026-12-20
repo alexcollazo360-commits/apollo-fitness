@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
     KeyboardAvoidingView,
     Platform,
@@ -12,29 +12,40 @@ import {
 } from 'react-native';
 
 import {
-    colors,
+    type ThemeColors,
     fontSize,
     spacing,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
+import { useOnboardingDraft } from '../../context/OnboardingDraftContext';
+import { useProfile } from '../../context/ProfileContext';
+import { supabase } from '../../lib/supabase';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function OnboardingPersonalInfoScreen() {
   const router = useRouter();
+  const { colors } = useAppearance();
+  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const { draft, updateDraft } = useOnboardingDraft();
 
-  const [
-    displayName,
-    setDisplayName,
-  ] = useState('');
+  const { profile, suggestedDisplayName } = useProfile();
+  const nameEdited = useRef(false);
+  const [displayName, setDisplayName] = useState(draft.displayName ?? profile?.displayName ?? suggestedDisplayName);
 
-  const [feet, setFeet] =
-    useState('');
+  const savedHeight = Number(draft.heightInches ?? profile?.heightInches ?? 0);
+  const [feet, setFeet] = useState(savedHeight > 0 ? String(Math.floor(savedHeight / 12)) : '');
 
-  const [inches, setInches] =
-    useState('');
+  const [inches, setInches] = useState(savedHeight > 0 ? String(savedHeight % 12) : '');
 
   const [
     currentWeight,
     setCurrentWeight,
-  ] = useState('');
+  ] = useState(draft.currentWeight ?? (profile?.currentWeight != null ? String(profile.currentWeight) : ''));
+
+  useEffect(() => {
+    if (!nameEdited.current && !draft.displayName && !profile?.displayName && suggestedDisplayName) setDisplayName(suggestedDisplayName);
+  }, [draft.displayName, profile?.displayName, suggestedDisplayName]);
 
   const [error, setError] =
     useState('');
@@ -64,7 +75,7 @@ export default function OnboardingPersonalInfoScreen() {
 
     if (
       feet.trim() === '' ||
-      Number.isNaN(parsedFeet) ||
+      !Number.isInteger(parsedFeet) ||
       parsedFeet < 3 ||
       parsedFeet > 8
     ) {
@@ -77,7 +88,7 @@ export default function OnboardingPersonalInfoScreen() {
 
     if (
       inches.trim() === '' ||
-      Number.isNaN(parsedInches) ||
+      !Number.isInteger(parsedInches) ||
       parsedInches < 0 ||
       parsedInches > 11
     ) {
@@ -90,7 +101,7 @@ export default function OnboardingPersonalInfoScreen() {
 
     if (
       currentWeight.trim() === '' ||
-      Number.isNaN(parsedWeight) ||
+      !Number.isFinite(parsedWeight) ||
       parsedWeight <= 0
     ) {
       setError(
@@ -104,18 +115,13 @@ export default function OnboardingPersonalInfoScreen() {
       parsedFeet * 12 +
       parsedInches;
 
-    router.push({
-      pathname:
-        '/onboarding/goal',
-      params: {
-        displayName:
-          trimmedName,
-        heightInches:
-          String(heightInches),
-        currentWeight:
-          String(parsedWeight),
-      },
+    updateDraft({
+      displayName: trimmedName,
+      heightInches: String(heightInches),
+      currentWeight: String(parsedWeight),
+      ...(draft.currentWeight && draft.currentWeight !== String(parsedWeight) ? { fitnessGoal: undefined, goalWeight: undefined } : {}),
     });
+    router.push('/onboarding/goal');
   }
 
   return (
@@ -128,14 +134,13 @@ export default function OnboardingPersonalInfoScreen() {
       }
     >
       <ScrollView
-        contentContainerStyle={
-          styles.container
-        }
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
         keyboardShouldPersistTaps="handled"
       >
         <View
           style={styles.topSection}
         >
+          <Pressable onPress={() => void supabase.auth.signOut()}><Text style={{ color: colors.primary, fontWeight: '600' }}>Sign out</Text></Pressable>
           <Text style={styles.step}>
             STEP 1 OF 4
           </Text>
@@ -167,9 +172,7 @@ export default function OnboardingPersonalInfoScreen() {
             <TextInput
               style={styles.input}
               value={displayName}
-              onChangeText={
-                setDisplayName
-              }
+              onChangeText={(value) => { nameEdited.current = true; setDisplayName(value); }}
               placeholder="Your name"
               placeholderTextColor={
                 colors.textSecondary
@@ -178,6 +181,7 @@ export default function OnboardingPersonalInfoScreen() {
               autoCorrect={false}
               returnKeyType="next"
             />
+            {suggestedDisplayName && !profile?.displayName ? <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Review the name provided by your sign-in account.</Text> : null}
           </View>
 
           <View
@@ -343,14 +347,18 @@ export default function OnboardingPersonalInfoScreen() {
             You can change this later
             in your Profile.
           </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16, paddingVertical: 10 }}>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/legal/terms' as Href)}><Text style={{ color: colors.primary }}>Terms</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/legal/privacy' as Href)}><Text style={{ color: colors.primary }}>Privacy Policy</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/profile/delete-account' as Href)}><Text style={{ color: colors.danger }}>Delete account</Text></Pressable>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const styles =
-  StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:

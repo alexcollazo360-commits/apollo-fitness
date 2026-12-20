@@ -27,6 +27,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../../components/AppCard';
+import PlannerCard from '../../components/PlannerCard';
 import ExercisePersonalRecord from '../../components/ExercisePersonalRecord';
 import PreviousExercisePerformance from '../../components/PreviousExercisePerformance';
 import { useAppearance } from '../../context/AppearanceContext';
@@ -48,6 +49,7 @@ import {
 } from '../../context/WorkoutContext';
 
 import { useRun } from '../../context/RunContext';
+import { activityName, activitySummary, useCompletedActivities } from '../../hooks/useCompletedActivities';
 
 import { supabase } from '../../lib/supabase';
 
@@ -469,11 +471,9 @@ export default function WorkoutScreen() {
 
   const {
     activeWorkout,
-    workoutHistory,
     workoutTemplates,
 
     loading,
-    historyLoading,
     templatesLoading,
 
     startWorkout,
@@ -494,12 +494,8 @@ export default function WorkoutScreen() {
     deleteWorkoutTemplate,
   } = useWorkout();
 
-  const {
-    runHistory,
-    historyLoading: runHistoryLoading,
-    loadRunHistory,
-    deleteRun,
-  } = useRun();
+  const { deleteRun } = useRun();
+  const { activities, historyLoading: recentWorkoutsLoading } = useCompletedActivities();
 
   const [
     deletingRunId,
@@ -507,10 +503,6 @@ export default function WorkoutScreen() {
   ] = useState<string | null>(
     null
   );
-
-  useEffect(() => {
-    loadRunHistory();
-  }, []);
 
   const [
     workoutName,
@@ -756,39 +748,8 @@ export default function WorkoutScreen() {
   const currentWeek =
     getCurrentWeek();
 
-  const completedWorkoutDates =
-    new Set(
-      workoutHistory.map(
-        (workout) =>
-          workout.workoutDate
-      )
-    );
-
-  for (
-    const run of runHistory
-  ) {
-    completedWorkoutDates.add(
-      run.runDate
-    );
-  }
-
-  const recentWorkouts = [
-    ...workoutHistory.map((workout) => ({
-      kind: 'strength' as const,
-      sortTime: new Date(workout.completedAt).getTime(),
-      workout,
-    })),
-    ...runHistory.map((run) => ({
-      kind: 'run' as const,
-      sortTime: new Date(`${run.runDate}T23:59:59`).getTime(),
-      run,
-    })),
-  ]
-    .sort((a, b) => b.sortTime - a.sortTime)
-    .slice(0, 8);
-
-  const recentWorkoutsLoading =
-    historyLoading || runHistoryLoading;
+  const completedWorkoutDates = new Set(activities.map((activity) => activity.date));
+  const recentWorkouts = activities.slice(0, 8);
 
   const formattedToday =
     new Date().toLocaleDateString(
@@ -800,62 +761,24 @@ export default function WorkoutScreen() {
       }
     );
 
-  const todaysCompletedWorkouts =
-    workoutHistory.filter(
-      (workout) =>
-        workout.workoutDate === todayDateKey
-    );
-
-  const todaysCompletedExercises =
-    todaysCompletedWorkouts.reduce(
-      (total, workout) =>
-        total + workout.exerciseCount,
-      0
-    );
-
-  const todaysCompletedSets =
-    todaysCompletedWorkouts.reduce(
-      (total, workout) =>
-        total + workout.setCount,
-      0
-    );
-
-  const todaysWorkoutTitle =
-    activeWorkout?.name ??
-    (todaysCompletedWorkouts.length === 1
-      ? todaysCompletedWorkouts[0].name
-      : todaysCompletedWorkouts.length > 1
-        ? `${todaysCompletedWorkouts.length} Workouts`
-        : 'No workout yet');
-
-  const todaysWorkoutStatus =
-    activeWorkout
-      ? 'ACTIVE'
-      : todaysCompletedWorkouts.length > 0
-        ? 'COMPLETE'
-        : 'READY';
-
-  const todaysExerciseCount =
-    activeWorkout
-      ? activeWorkout.exercises.length
-      : todaysCompletedExercises;
-
-  const todaysSetCount =
-    activeWorkout
-      ? totalActiveSets
-      : todaysCompletedSets;
-
-  const todaysCompletedSetCount =
-    activeWorkout
-      ? completedActiveSets
-      : todaysCompletedSets;
-
-  const todaysProgress =
-    activeWorkout
-      ? workoutProgress
-      : todaysCompletedWorkouts.length > 0
-        ? 100
-        : 0;
+  const todaysCompletedWorkouts = activities.filter((activity) => activity.date === todayDateKey);
+  const todaysStrengthWorkouts = todaysCompletedWorkouts.flatMap(
+    (activity) => activity.kind === 'strength' ? [activity.workout] : []
+  );
+  const todaysCompletedExercises = todaysStrengthWorkouts.reduce((total, workout) => total + workout.exerciseCount, 0);
+  const todaysCompletedSets = todaysStrengthWorkouts.reduce((total, workout) => total + workout.setCount, 0);
+  const ongoingWorkout = activeWorkout && !activeWorkout.completedAt ? activeWorkout : null;
+  const todaysWorkoutTitle = ongoingWorkout?.name ??
+    (recentWorkoutsLoading ? 'Loading workouts…' :
+      todaysCompletedWorkouts.length === 1 ? activityName(todaysCompletedWorkouts[0]) :
+      todaysCompletedWorkouts.length > 1 ? `${todaysCompletedWorkouts.length} Workouts` : 'No workout yet');
+  const todaysWorkoutStatus = ongoingWorkout ? 'ACTIVE' :
+    recentWorkoutsLoading ? 'LOADING' : todaysCompletedWorkouts.length > 0 ? 'COMPLETE' : 'READY';
+  const todaysExerciseCount = ongoingWorkout ? ongoingWorkout.exercises.length : todaysCompletedExercises;
+  const todaysSetCount = ongoingWorkout ? totalActiveSets : todaysCompletedSets;
+  const todaysCompletedSetCount = ongoingWorkout ? completedActiveSets : todaysCompletedSets;
+  const todaysProgress = ongoingWorkout ? workoutProgress : todaysCompletedWorkouts.length > 0 ? 100 : 0;
+  const completedTodaySummary = `${todaysCompletedWorkouts.length} ${todaysCompletedWorkouts.length === 1 ? 'workout' : 'workouts'} completed today`;
 
   function showMessage(
     title: string,
@@ -1621,7 +1544,7 @@ export default function WorkoutScreen() {
   }
 
   function openWorkout() {
-    if (activeWorkout) {
+    if (activeWorkout && !activeWorkout.completedAt) {
       router.push('/workout/strength');
       return;
     }
@@ -1727,8 +1650,8 @@ export default function WorkoutScreen() {
 
     if (!success) {
       showMessage(
-        'Unable to delete run',
-        'There was a problem deleting this run.'
+        'Unable to delete activity',
+        'There was a problem deleting this activity.'
       );
     }
   }
@@ -1737,7 +1660,7 @@ export default function WorkoutScreen() {
     runId: string
   ) {
     const message =
-      'Delete this run? Its saved distance, time, pace, calories, and route will be permanently deleted.';
+      'Delete this activity? Its saved distance, time, pace or speed, and route will be permanently deleted.';
 
     if (Platform.OS === 'web') {
       const confirmed =
@@ -1751,7 +1674,7 @@ export default function WorkoutScreen() {
     }
 
     Alert.alert(
-      'Delete Run',
+      'Delete Activity',
       message,
       [
         {
@@ -1885,6 +1808,8 @@ export default function WorkoutScreen() {
         </View>
       </View>
 
+      <PlannerCard filter="workout" />
+
       <AppCard>
         <View style={styles.todayWorkoutHeader}>
           <View style={styles.todayWorkoutHeaderInfo}>
@@ -1914,16 +1839,19 @@ export default function WorkoutScreen() {
           </Text>
 
           <Text style={styles.todayWorkoutSummary}>
-            {activeWorkout
-              ? `${todaysCompletedSetCount} of ${todaysSetCount} sets completed`
+            {ongoingWorkout
+              ? `${todaysCompletedSetCount} of ${todaysSetCount} sets completed${!recentWorkoutsLoading && todaysCompletedWorkouts.length > 0 ? ` · ${completedTodaySummary}` : ''}`
+              : recentWorkoutsLoading ? 'Loading your completed sessions…'
               : todaysCompletedWorkouts.length > 0
-                ? `${todaysCompletedWorkouts.length} ${todaysCompletedWorkouts.length === 1 ? 'workout' : 'workouts'} completed today`
+                ? completedTodaySummary
                 : 'Start a workout or choose a saved template when you are ready.'}
           </Text>
+          {!ongoingWorkout && !recentWorkoutsLoading && todaysCompletedWorkouts.length === 1 && todaysCompletedWorkouts[0].kind === 'run' && (
+            <Text style={styles.todayWorkoutSummary}>{activitySummary(todaysCompletedWorkouts[0])}</Text>
+          )}
         </View>
 
-        {(activeWorkout ||
-          todaysCompletedWorkouts.length > 0) && (
+        {(ongoingWorkout || (!recentWorkoutsLoading && todaysStrengthWorkouts.length > 0)) && (
           <>
             <View style={styles.todayWorkoutStats}>
               <View style={styles.todayWorkoutStat}>
@@ -1976,7 +1904,7 @@ export default function WorkoutScreen() {
           onPress={openWorkout}
         >
           <Text style={styles.todayWorkoutActionText}>
-            {activeWorkout
+            {ongoingWorkout
               ? 'CONTINUE WORKOUT'
               : 'START WORKOUT'}
           </Text>
@@ -1989,11 +1917,11 @@ export default function WorkoutScreen() {
             Recent Workouts
           </Text>
           <Text style={styles.sectionSubtitle}>
-            Your latest weight lifting sessions and runs.
+            Your latest weight lifting, running and cycling sessions.
           </Text>
         </View>
         <Text style={styles.historyCount}>
-          {workoutHistory.length + runHistory.length}
+          {recentWorkoutsLoading ? '…' : activities.length}
         </Text>
       </View>
 
@@ -2007,7 +1935,7 @@ export default function WorkoutScreen() {
             No completed workouts
           </Text>
           <Text style={styles.secondaryText}>
-            Finish a weight lifting session or run and it will appear here.
+            Finish a workout, run or cycling session and it will appear here.
           </Text>
         </AppCard>
       ) : (
@@ -2018,12 +1946,12 @@ export default function WorkoutScreen() {
               <AppCard key={`run-${run.id}`}>
                 <View style={styles.runHistoryHeader}>
                   <View style={styles.historyInfo}>
-                    <Text style={styles.historyName}>Run</Text>
+                    <Text style={styles.historyName}>{activityName(item)}</Text>
                     <Text style={styles.historyDate}>
                       {formatRunDate(run.runDate)}
                     </Text>
                   </View>
-                  <Text style={styles.completedText}>RUN</Text>
+                  <Text style={styles.completedText}>{run.activityType === 'cycling' ? 'CYCLING' : 'RUN'}</Text>
                 </View>
 
                 <View style={styles.runHistoryStats}>
@@ -2041,15 +1969,17 @@ export default function WorkoutScreen() {
                   </View>
                   <View style={styles.runHistoryStat}>
                     <Text style={styles.runHistoryStatValue}>
-                      {formatRunPace(run.averagePaceSecondsPerMile)}
+                      {run.activityType === 'cycling'
+                        ? run.durationSeconds > 0 ? `${(run.distanceMeters / 1609.344 / (run.durationSeconds / 3600)).toFixed(1)} mph` : '—'
+                        : formatRunPace(run.averagePaceSecondsPerMile)}
                     </Text>
-                    <Text style={styles.runHistoryStatLabel}>Avg Pace</Text>
+                    <Text style={styles.runHistoryStatLabel}>{run.activityType === 'cycling' ? 'Avg Speed' : 'Avg Pace'}</Text>
                   </View>
                 </View>
 
                 <View style={styles.runHistoryFooter}>
                   <Text style={styles.runCaloriesText}>
-                    {run.caloriesBurned} kcal
+                    {run.activityType === 'cycling' ? 'Cycling session' : `${run.caloriesBurned} kcal est.`}
                   </Text>
                   <Pressable
                     style={[

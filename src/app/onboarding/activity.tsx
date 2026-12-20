@@ -1,5 +1,5 @@
 import {
-    useLocalSearchParams,
+    Redirect,
     useRouter,
 } from 'expo-router';
 import { useState } from 'react';
@@ -12,10 +12,13 @@ import {
 } from 'react-native';
 
 import {
-    colors,
+    type ThemeColors,
     fontSize,
     spacing,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
+import { useOnboardingDraft } from '../../context/OnboardingDraftContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type ActivityOption = {
   value:
@@ -56,27 +59,19 @@ const activityOptions: ActivityOption[] = [
 
 export default function OnboardingActivityScreen() {
   const router = useRouter();
+  const { colors } = useAppearance();
+  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const { draft, updateDraft } = useOnboardingDraft();
 
-  const {
-    displayName,
-    heightInches,
-    currentWeight,
-    fitnessGoal,
-    goalWeight,
-  } = useLocalSearchParams<{
-    displayName: string;
-    heightInches: string;
-    currentWeight: string;
-    fitnessGoal: string;
-    goalWeight: string;
-  }>();
+  const { displayName, heightInches, currentWeight, fitnessGoal, goalWeight } = draft;
 
   const [
     selectedActivity,
     setSelectedActivity,
   ] = useState<
     ActivityOption['value'] | null
-  >(null);
+  >(draft.activityLevel ?? null);
 
   const [error, setError] =
     useState('');
@@ -92,29 +87,19 @@ export default function OnboardingActivityScreen() {
       return;
     }
 
-    router.push({
-      pathname:
-        '/onboarding/targets',
-      params: {
-        displayName,
-        heightInches,
-        currentWeight,
-        fitnessGoal,
-        goalWeight,
-        activityLevel:
-          selectedActivity,
-      },
-    });
+    updateDraft({ activityLevel: selectedActivity });
+    router.push('/onboarding/targets');
   }
+
+  if (!displayName || !heightInches || !currentWeight || !fitnessGoal || !goalWeight) return <Redirect href="/onboarding" />;
 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={
-        styles.container
-      }
+      contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
     >
       <View style={styles.topSection}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={{ color: colors.primary, fontWeight: '600' }}>‹ Back</Text></Pressable>
         <Text style={styles.step}>
           STEP 3 OF 4
         </Text>
@@ -228,7 +213,7 @@ export default function OnboardingActivityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor:

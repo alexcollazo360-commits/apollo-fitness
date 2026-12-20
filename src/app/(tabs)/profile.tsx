@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 import { ProgressScreen } from './progress';
 
@@ -29,7 +29,9 @@ import {
 } from '../../constants/theme';
 
 import { useAppearance } from '../../context/AppearanceContext';
+import { useTutorial } from '../../context/TutorialContext';
 import { useProfile } from '../../context/ProfileContext';
+import { getWeightGoalProgress, useProgress } from '../../context/ProgressContext';
 
 
 
@@ -37,6 +39,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { section: requestedSection } = useLocalSearchParams<{ section?: string }>();
   const section = requestedSection === 'progress' ? 'progress' : 'overview';
+  const { step, advance } = useTutorial();
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -50,8 +53,8 @@ export default function ProfileScreen() {
               key={item}
               accessibilityRole="tab"
               accessibilityState={{ selected: section === item }}
-              onPress={() => router.setParams({ section: item })}
-              style={[styles.sectionTab, section === item && styles.sectionTabActive]}
+              onPress={() => { router.setParams({ section: item }); advance(item); }}
+              style={[styles.sectionTab, section === item && styles.sectionTabActive, step === item && { borderWidth: 2, borderColor: colors.primary }]}
             >
               <Text style={[styles.sectionTabText, section === item && { color: colors.primary }]}>
                 {item === 'overview' ? 'Overview' : 'Progress'}
@@ -60,6 +63,14 @@ export default function ProfileScreen() {
           ))}
         </View>
       </View>
+      {section === 'progress' && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Open Progress Photos" onPress={() => router.push('/profile/progress-photos' as Href)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+          <Ionicons name="camera-outline" size={22} color={colors.primary} />
+          <Text style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 }}>Progress Photos</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        </Pressable>
+      )}
       {section === 'overview' ? <ProfileOverview /> : <ProgressScreen />}
     </View>
   );
@@ -74,6 +85,8 @@ function ProfileOverview() {
   const router = useRouter();
 
   const { profile } = useProfile();
+  const { start } = useTutorial();
+  const { currentWeight: currentWeightNumber, startingWeight, loading: weightLoading } = useProgress();
 
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -130,30 +143,6 @@ function ProfileOverview() {
 
 
 
-  const currentWeight =
-
-    profile?.currentWeight === null ||
-
-    profile?.currentWeight === undefined
-
-      ? 'Not set'
-
-      : `${profile.currentWeight} lb`;
-
-
-
-  const goalWeight =
-
-    profile?.goalWeight === null ||
-
-    profile?.goalWeight === undefined
-
-      ? 'Not set'
-
-      : `${profile.goalWeight} lb`;
-
-
-
   const fitnessGoal =
 
     profile?.fitnessGoal ?? 'Not set';
@@ -179,9 +168,6 @@ function ProfileOverview() {
       .map((part) => part[0]?.toUpperCase())
       .join('') || 'AU';
 
-  const currentWeightNumber =
-    profile?.currentWeight ?? null;
-
   const goalWeightNumber =
     profile?.goalWeight ?? null;
 
@@ -206,19 +192,7 @@ function ProfileOverview() {
           : 'Goal Reached'
       : fitnessGoal;
 
-  const goalProgress =
-    currentWeightNumber !== null &&
-    goalWeightNumber !== null &&
-    currentWeightNumber > 0
-      ? Math.min(
-          Math.max(
-            goalWeightNumber /
-              currentWeightNumber,
-            0
-          ),
-          1
-        )
-      : 0;
+  const goalProgress = getWeightGoalProgress(startingWeight, currentWeightNumber, goalWeightNumber);
 
   const activityDisplay =
     activityLevel === 'Not set'
@@ -243,6 +217,11 @@ function ProfileOverview() {
       icon: 'restaurant-outline' as const,
       onPress: () =>
         router.push('/profile/nutrition'),
+    },
+    {
+      label: 'App Tutorial',
+      icon: 'compass-outline' as const,
+      onPress: start,
     },
     {
       label: 'Account Settings',
@@ -321,7 +300,7 @@ function ProfileOverview() {
         <View style={styles.identityStats}>
           <View style={styles.identityStat}>
             <Text style={styles.identityStatValue}>
-              {currentWeightNumber !== null
+              {weightLoading ? '…' : currentWeightNumber !== null
                 ? `${currentWeightNumber} lbs`
                 : '—'}
             </Text>
@@ -381,10 +360,10 @@ function ProfileOverview() {
           {weightRemaining !== null ? (
             <View style={styles.remainingWrap}>
               <Text style={styles.remainingValue}>
-                {weightRemaining.toFixed(0)} lbs
+                {weightRemaining.toFixed(1)} lbs
               </Text>
               <Text style={styles.remainingLabel}>
-                remaining
+                from goal
               </Text>
             </View>
           ) : null}
@@ -395,13 +374,7 @@ function ProfileOverview() {
             style={[
               styles.progressFill,
               {
-                width: `${Math.max(
-                  goalProgress * 100,
-                  currentWeightNumber !== null &&
-                    goalWeightNumber !== null
-                    ? 8
-                    : 0
-                )}%`,
+                width: `${weightLoading ? 0 : goalProgress}%`,
               },
             ]}
           />
@@ -409,7 +382,7 @@ function ProfileOverview() {
 
         <View style={styles.progressLabels}>
           <Text style={styles.progressLabel}>
-            {currentWeightNumber !== null
+            {weightLoading ? 'Loading…' : currentWeightNumber !== null
               ? `${currentWeightNumber} lbs`
               : 'Current'}
           </Text>

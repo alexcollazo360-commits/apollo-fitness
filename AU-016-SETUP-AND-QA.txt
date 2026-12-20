@@ -1,0 +1,87 @@
+AU-016 - Apollo Ultra age eligibility and teen safeguards
+Source: current user-supplied app export and read-only database schema export.
+No new npm dependencies. Full replacement files have original project paths.
+
+IMPORTANT: The SQL activates age restrictions for EVERY account, including
+existing adult TestFlight accounts. Old app versions cannot confirm eligibility
+and will lose access to their fitness data (the data is NOT deleted). Apply
+only when ready to switch to the new build, preferably to a staging project
+first. If applying to the existing prelaunch project, expect the old build to
+stop working normally. Do not allow minors onto older builds. Coordinate
+migration and new-build deployment; keep a pre-migration backup of the database
+and separate private storage backups. Do not publish the legal drafts yet.
+
+1. From the Apollo app project root, extract the replacement ZIP.
+2. Run npx tsc --noEmit and npx expo-doctor. This environment lacks installed
+   Expo dependencies; full project compilation and native QA are not verified.
+3. Review migration supabase/migrations/20261219000600_age_eligibility.sql.
+   Once ready for the above cutover, copy it into Supabase SQL Editor and run.
+   It is transactional and preserves existing ownership policies. It adds
+   restrictions and two new private user-linked tables. The signup trigger
+   privilege check intentionally aborts if it cannot establish a safe setup.
+4. Build a new iOS TestFlight app before functional validation. Do not deploy
+   the old client to minors. No Edge Function redeployment intended: the two
+   new tables reference auth.users ON DELETE CASCADE. Verify actual deletion.
+5. Replace the three public/apollo HTML drafts in the ARELLIS website with the
+   new versions in website-legal; do not commit/publish until review and QA.
+
+Behavior:
+- Email signup and social auth require a neutral birth-date check in the app.
+  Existing email login can sign in, then confirm age if not already screened.
+  A second account-level confirmation is intentional, so age is tied to the
+  actual authenticated account even after redirects, email confirmation or
+  device/process changes. The date is self-reported, NOT independently verified.
+  Raw birth date is not stored in signup metadata. The server retains birth
+  date, confirmation timestamp and policy version in a table unavailable to
+  client queries. Eligibility RPC returns only the caller's derived age band.
+  A declaration cannot be changed via client API. Support must verify and
+  handle genuine corrections securely; there is no self-service correction.
+  Under-16 dates are not inserted by the eligibility RPC. Auth accounts can
+  still be created if a caller bypasses the app checks; all fitness data
+  access is gated by the server and account deletion remains accessible.
+- Teen experience is a dedicated home screen, not the full adult tabs.
+  Strength workouts, manual run/walk and cycling, planner, optional step
+  display, account settings, reminders and activity history. No body-weight
+  tracking, nutrition/weight targets, calorie outputs, progress photos or GPS
+  collection. Teen cardio uses legacy indoor mode internally even for a
+  manually recorded outdoor activity. No target/streak achievements for teens;
+  history is the progress view. Full adult recipe library is intentionally
+  unavailable to teens because it contains calorie and macro fields. The
+  separate meal journal is free-text only (add/edit/delete, latest 100 entries).
+  Adults can access that journal under Account Settings (including after aging up).
+  Turning 18 unlocks adult onboarding when the app refreshes eligibility.
+- Previous records are not erased on eligibility confirmation. Ineligible
+  data is inaccessible to teen accounts under the new RLS rules; account
+  deletion removes all user-linked records, not just visible records.
+- The existing server deletion lock and photo policies are preserved.
+  Previously issued photo signed URLs may still work until expiration.
+- For an even stronger production boundary, review Auth hooks, legacy build
+  expiration, actual user age assurance, any unlisted RPCs or views, parent
+  consent flows and region-specific eligibility before public release.
+
+ROUND 2 QA (disposable accounts only)
+- New email signup, email verification, Apple, Google, existing adult sign-in.
+- Under 16 blocked before signup/social; underage post-auth screen cannot
+  proceed; sign-out and account deletion still work. Invalid date, leap day,
+  16th and 18th birthday boundaries, network errors and retry.
+- Adult: all existing onboarding, tabs, goals, nutrition, GPS, progress photos,
+  workouts, planner, reminders, health permissions still work.
+- Teen: no adult routes (including direct URLs/deep links), no calorie
+  goals or body-weight features; strength start/finish/templates/history;
+  manual cardio save/history/delete (GPS permission never requested);
+  meal journal create/edit/delete and planner links; optional steps,
+  reminder tap, sign-out and account switching. At 18, existing journal and
+  activity history still accessible.
+- Verify via authenticated teen/unscreened API sessions (NOT SQL editor
+  admin role): cannot read/write adult-only tables, alter eligibility date,
+  read another user's birth/date/journal, or add GPS points, calorie burn or
+  photos. Check adult/teen can access only their own eligible records.
+- Use a disposable teen and adult account to test deletion, including any
+  journal, eligibility and photo rows. Never delete the owner's real account.
+- Test old clients blocked and confirmation after new build install.
+- Check signup trigger and all restrictive policies actually enabled.
+- Verify the three website pages after publishing; confirm inbox monitoring,
+  actual retention and legal counsel review, including regional minor privacy,
+  parental consent and age assurance. This implementation has no verified
+  guardian-consent flow and is not a guarantee of legal compliance.
+- No subscriptions added. Monetization remains the last development task.

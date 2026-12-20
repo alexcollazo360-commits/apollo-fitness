@@ -60,7 +60,7 @@ const RunMap = forwardRef<RunMapHandle, RunMapProps>(
     return (
       <View style={[style, styles.container]}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>GPS RUN TRACKING</Text>
+          <Text style={styles.badgeText}>GPS ACTIVITY TRACKING</Text>
         </View>
 
         <Text style={styles.title}>Live map available on mobile</Text>

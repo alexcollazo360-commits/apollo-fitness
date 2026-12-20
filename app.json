@@ -13,7 +13,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.alexandercollazo.apollofitness",
@@ -53,7 +54,17 @@
             "READ_STEPS"
           ]
         }
-      ]
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Apollo Ultra to select progress photos for your private gallery.",
+          "cameraPermission": "Allow Apollo Ultra to take progress photos for your private gallery.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

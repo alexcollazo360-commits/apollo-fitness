@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 import {
   Alert,
@@ -149,12 +149,32 @@ export default function AccountSettingsScreen() {
       </AppCard>
 
       <AppCard>
+        <Text style={styles.sectionTitle}>Notifications</Text>
+        <Text style={styles.description}>Manage workout and meal planner reminders.</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/meal-journal' as Href)} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14 }}>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>Meal journal</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/profile/notifications' as Href)} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14 }}>
+          <Text style={{ color: colors.primary, fontWeight: '700' }}>Reminder settings</Text>
+        </Pressable>
+      </AppCard>
+
+      <AppCard>
+        <Text style={styles.sectionTitle}>Legal & Privacy</Text>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/legal/terms' as Href)}><Text style={{ color: colors.primary, fontWeight: '700', paddingVertical: 8 }}>Terms of Service</Text></Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/legal/privacy' as Href)}><Text style={{ color: colors.primary, fontWeight: '700', paddingVertical: 8 }}>Privacy Policy</Text></Pressable>
+      </AppCard>
+
+      <AppCard>
         <Text style={styles.sectionTitle}>Account</Text>
         <Text style={styles.description}>
           Sign out of your account on this device.
         </Text>
         <Pressable style={styles.signOutButton} onPress={confirmSignOut}>
           <Text style={styles.signOutButtonText}>SIGN OUT</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/profile/delete-account' as Href)} style={{ borderWidth: 1, borderColor: colors.danger, padding: 14, borderRadius: 10, alignItems: 'center' }}>
+          <Text style={{ color: colors.danger, fontWeight: '700' }}>Delete account</Text>
         </Pressable>
       </AppCard>
 

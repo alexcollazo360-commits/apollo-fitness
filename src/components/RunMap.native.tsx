@@ -75,7 +75,7 @@ const RunMap = forwardRef<RunMapHandle, RunMapProps>(
         {routePoints.length > 0 ? (
           <Marker
             coordinate={routePoints[0]}
-            title="Run Start"
+            title="Start"
           />
         ) : null}
       </MapView>

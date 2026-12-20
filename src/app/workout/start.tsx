@@ -235,7 +235,7 @@ export default function StartWorkoutScreen() {
                   Run
                 </Text>
                 <Text style={styles.typeDescription}>
-                  Track distance, time, pace, calories, GPS, and your route.
+                  Track distance, time and pace.
                 </Text>
               </View>
 

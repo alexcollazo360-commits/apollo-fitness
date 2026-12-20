@@ -22,6 +22,12 @@ async function loadStepGoal() {
   notifyGoal(goal);
   return goal;
 }
+export async function resetDailyStepPreferences() {
+  await AsyncStorage.multiRemove([GOAL_KEY, CONNECTED_KEY]);
+  goalLoaded = true;
+  notifyGoal(DEFAULT_GOAL);
+}
+
 export async function saveDailyStepGoal(value: number) {
   if (!Number.isInteger(value) || value < 1000 || value > 100000) {
     throw new Error('Daily step goal must be a whole number between 1,000 and 100,000.');

@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import AppCard from '../../components/AppCard';
+import AchievementCard from '../../components/AchievementCard';
 
 import WeightTrendChart from '../../components/WeightTrendChart';
 import { useDailySteps } from '../../hooks/useDailySteps';
@@ -56,12 +57,13 @@ import { useProfile } from '../../context/ProfileContext';
 import {
   WeightEntry,
 
+  getWeightGoalProgress,
   useProgress,
 } from '../../context/ProgressContext';
 
 
 
-import { useWorkout } from '../../context/WorkoutContext';
+import { useCompletedActivities } from '../../hooks/useCompletedActivities';
 
 
 
@@ -604,6 +606,8 @@ export function ProgressScreen() {
 
     currentWeight,
 
+    startingWeight,
+
     addWeightEntry,
 
     updateWeightEntry,
@@ -624,13 +628,7 @@ export function ProgressScreen() {
 
 
 
-  const {
-
-    workoutHistory,
-
-    historyLoading,
-
-  } = useWorkout();
+  const { activities, strengthWorkouts, chartWorkouts, historyLoading } = useCompletedActivities();
 
 
 
@@ -754,21 +752,7 @@ export function ProgressScreen() {
 
 
 
-      const startingWeight =
-
-        oldestEntry?.weight ??
-
-        null;
-
-
-
-      const latestWeight =
-
-        newestEntry?.weight ??
-
-        null;
-
-
+      const latestWeight = currentWeight;
 
       const goalWeight =
 
@@ -1058,61 +1042,7 @@ export function ProgressScreen() {
 
       ) {
 
-        const totalGoalDistance =
-
-          goalWeight -
-
-          startingWeight;
-
-
-
-        const currentDistance =
-
-          latestWeight -
-
-          startingWeight;
-
-
-
-        if (
-
-          totalGoalDistance !== 0
-
-        ) {
-
-          goalProgress =
-
-            (currentDistance /
-
-              totalGoalDistance) *
-
-            100;
-
-        } else {
-
-          goalProgress = 100;
-
-        }
-
-
-
-        goalProgress =
-
-          Math.max(
-
-            0,
-
-            Math.min(
-
-              100,
-
-              goalProgress
-
-            )
-
-          );
-
-
+        goalProgress = getWeightGoalProgress(startingWeight, latestWeight, goalWeight);
 
         netGoalChange =
 
@@ -1398,13 +1328,26 @@ export function ProgressScreen() {
 
       weightEntries,
 
+      currentWeight,
+
+      startingWeight,
+
       profile?.goalWeight,
 
     ]);
 
 
 
+  function showWeightMessage(title: string, message: string) {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  }
+
   async function handleAddWeight() {
+    if (saving) return;
 
     const parsedWeight =
 
@@ -1414,13 +1357,13 @@ export function ProgressScreen() {
 
     if (
 
-      !parsedWeight ||
+      !Number.isFinite(parsedWeight) ||
 
       parsedWeight <= 0
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Weight',
 
@@ -1446,7 +1389,7 @@ export function ProgressScreen() {
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Date',
 
@@ -1468,7 +1411,7 @@ export function ProgressScreen() {
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Date',
 
@@ -1506,6 +1449,8 @@ export function ProgressScreen() {
 
       setWeightDate(today);
 
+    } catch {
+      showWeightMessage('Unable to save weight', 'Your entry could not be saved. Please try again.');
     } finally {
 
       setSaving(false);
@@ -1577,6 +1522,7 @@ export function ProgressScreen() {
     entryId: string
 
   ) {
+    if (updating) return;
 
     const parsedWeight =
 
@@ -1586,13 +1532,13 @@ export function ProgressScreen() {
 
     if (
 
-      !parsedWeight ||
+      !Number.isFinite(parsedWeight) ||
 
       parsedWeight <= 0
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Weight',
 
@@ -1618,7 +1564,7 @@ export function ProgressScreen() {
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Date',
 
@@ -1640,7 +1586,7 @@ export function ProgressScreen() {
 
     ) {
 
-      Alert.alert(
+      showWeightMessage(
 
         'Invalid Date',
 
@@ -1676,6 +1622,8 @@ export function ProgressScreen() {
 
       cancelEditing();
 
+    } catch {
+      showWeightMessage('Unable to update weight', 'Your changes could not be saved. Please try again.');
     } finally {
 
       setUpdating(false);
@@ -1691,6 +1639,7 @@ export function ProgressScreen() {
     entryId: string
 
   ) {
+    if (deletingEntryId !== null) return;
 
     setDeletingEntryId(
 
@@ -1722,6 +1671,8 @@ export function ProgressScreen() {
 
       }
 
+    } catch {
+      showWeightMessage('Unable to delete weight', 'Your entry could not be deleted. Please try again.');
     } finally {
 
       setDeletingEntryId(
@@ -1854,13 +1805,13 @@ export function ProgressScreen() {
 
   const totalWorkouts =
 
-    workoutHistory.length;
+    activities.length;
 
 
 
   const totalExercises =
 
-    workoutHistory.reduce(
+    strengthWorkouts.reduce(
 
       (total, workout) =>
 
@@ -1876,7 +1827,7 @@ export function ProgressScreen() {
 
   const totalSets =
 
-    workoutHistory.reduce(
+    strengthWorkouts.reduce(
 
       (total, workout) =>
 
@@ -1898,19 +1849,7 @@ export function ProgressScreen() {
 
   const workoutsThisWeek =
 
-    workoutHistory.filter(
-
-      (workout) =>
-
-        workout.workoutDate >=
-
-          startOfWeek &&
-
-        workout.workoutDate <=
-
-          today
-
-    ).length;
+    activities.filter((activity) => activity.date >= startOfWeek && activity.date <= today).length;
 
 
 
@@ -1985,6 +1924,8 @@ export function ProgressScreen() {
       keyboardShouldPersistTaps="handled"
 
     >
+
+      <AchievementCard />
 
       <AppCard>
         <View style={styles.stepsHeader}>
@@ -2539,7 +2480,7 @@ export function ProgressScreen() {
 
                 >
 
-                  lbs remaining
+                  lbs from goal
 
                 </Text>
 
@@ -3283,7 +3224,7 @@ export function ProgressScreen() {
 
                 >
 
-                  Total Exercises
+                  Strength Exercises
 
                 </Text>
 
@@ -3331,7 +3272,7 @@ export function ProgressScreen() {
 
                 >
 
-                  Total Sets
+                  Strength Sets
 
                 </Text>
 
@@ -3355,7 +3296,7 @@ export function ProgressScreen() {
 
                 workouts={
 
-                  workoutHistory
+                  chartWorkouts
 
                 }
 

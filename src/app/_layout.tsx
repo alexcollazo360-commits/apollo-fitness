@@ -1,319 +1,126 @@
-import type { Session } from '@supabase/supabase-js';
-
-import {
-  type Href,
-  Stack,
-  useRouter,
-  useSegments,
-} from 'expo-router';
-
-import {
-  useEffect,
-  useState,
-} from 'react';
-
-import {
-  ActivityIndicator,
-  View,
-} from 'react-native';
+import { type Href, Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppearanceProvider, useAppearance } from '../context/AppearanceContext';
-
-import {
-  ProfileProvider,
-  useProfile,
-} from '../context/ProfileContext';
-
+import { ProfileProvider, useProfile } from '../context/ProfileContext';
 import { FoodProvider } from '../context/FoodContext';
 import { ProgressProvider } from '../context/ProgressContext';
 import { RecipeProvider } from '../context/RecipeContext';
 import { RunProvider } from '../context/RunContext';
 import { WorkoutProvider } from '../context/WorkoutContext';
-
 import { supabase } from '../lib/supabase';
+import ReminderLifecycle from '../components/ReminderLifecycle';
 
 function AppNavigator() {
   const router = useRouter();
   const segments = useSegments();
+  const navigation = useRootNavigationState();
   const { colors } = useAppearance();
-
-  const {
-    profile,
-    loading: profileLoading,
-  } = useProfile();
-
-  const [session, setSession] =
-    useState<Session | null>(null);
-
-  const [authLoading, setAuthLoading] =
-    useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function initializeAuth() {
-      const {
-        data: { session: currentSession },
-        error,
-      } =
-        await supabase.auth.getSession();
-
-      if (!mounted) {
-        return;
-      }
-
-      if (error) {
-        console.error(
-          'Error loading session:',
-          error
-        );
-      }
-
-      setSession(currentSession);
-      setAuthLoading(false);
-    }
-
-    initializeAuth();
-
-    const {
-      data: { subscription },
-    } =
-      supabase.auth.onAuthStateChange(
-        (_event, nextSession) => {
-          if (!mounted) {
-            return;
-          }
-
-          setSession(nextSession);
-          setAuthLoading(false);
-        }
-      );
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+  const { session, profile, ageBand, loading, refreshProfile } = useProfile();
+  const signedIn = !!session?.user.id;
+  const profileReady = signedIn && profile?.id === session?.user.id;
+  const firstSegment: string | undefined = segments[0];
+  const inAuth = firstSegment === 'auth';
+  const inLegal = firstSegment === 'legal';
+  const secondSegment: string | undefined = segments[1];
+  const inDelete = firstSegment === 'profile' && secondSegment === 'delete-account';
+  const inEligibility = firstSegment === 'age-eligibility';
+  const inTeen = firstSegment === 'teen';
+  const needsAge = signedIn && ageBand === 'unknown';
+  const teen = signedIn && ageBand === 'teen';
+  const adult = signedIn && ageBand === 'adult';
+  const inOnboarding = firstSegment === 'onboarding';
+  const atRoot = !firstSegment || firstSegment === 'index';
+  const onboardingComplete = adult && profileReady && !!profile?.onboardingCompleted;
+  const needsSetup = adult && profileReady && !onboardingComplete;
 
   useEffect(() => {
-    if (authLoading) {
-      return;
+    if (!navigation?.key || loading || inLegal || (signedIn && inDelete)) return;
+    if (!signedIn) {
+      if (!inAuth) router.replace('/auth/login');
+    } else if (needsAge) {
+      if (!inEligibility) router.replace('/age-eligibility' as Href);
+    } else if (teen) {
+      if (inAuth || inOnboarding || inEligibility || atRoot || firstSegment === '(tabs)') router.replace('/teen' as Href);
+    } else if (needsSetup) {
+      if (!inOnboarding) router.replace('/onboarding');
+    } else if (onboardingComplete && (inAuth || inOnboarding || inEligibility || inTeen || atRoot)) {
+      router.replace('/(tabs)');
     }
+  }, [navigation?.key, loading, signedIn, needsSetup, onboardingComplete, inAuth, inOnboarding, inLegal, inDelete, atRoot, router, needsAge, teen, inEligibility, inTeen, firstSegment]);
 
-    const firstSegment =
-      segments[0];
-
-    const isInAuth =
-      firstSegment === 'auth';
-
-    const isInOnboarding =
-      firstSegment === 'onboarding';
-
-    const isAtRoot =
-      !firstSegment;
-
-    /*
-     * SIGNED OUT
-     */
-    if (!session) {
-      if (!isInAuth) {
-        router.replace(
-          '/auth/login'
-        );
-      }
-
-      return;
-    }
-
-    /*
-     * SIGNED IN
-     *
-     * Wait until ProfileContext
-     * finishes loading the profile.
-     */
-    if (profileLoading) {
-      return;
-    }
-
-    /*
-     * If a session exists but the
-     * profile has not loaded yet,
-     * wait instead of guessing
-     * where the user belongs.
-     */
-    if (!profile) {
-      return;
-    }
-
-    /*
-     * ONBOARDING NOT COMPLETE
-     */
-    if (
-      !profile.onboardingCompleted
-    ) {
-      if (!isInOnboarding) {
-        router.replace(
-          '/onboarding' as Href
-        );
-      }
-
-      return;
-    }
-
-    /*
-     * ONBOARDING COMPLETE
-     */
-    if (
-      isInAuth ||
-      isInOnboarding ||
-      isAtRoot
-    ) {
-      router.replace(
-        '/(tabs)'
-      );
-    }
-  }, [
-    session,
-    authLoading,
-    profile,
-    profileLoading,
-    segments,
-    router,
-  ]);
-
-  if (
-    authLoading ||
-    (session && profileLoading)
-  ) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.background,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <ActivityIndicator
-          size="large"
-          color={colors.primary}
-        />
-      </View>
-    );
-  }
+  const failed = signedIn && !loading && (ageBand === null || (adult && !profileReady));
+  const changingRoute = !inLegal && !(signedIn && inDelete) && (!signedIn ? !inAuth : needsAge ? !inEligibility : teen ? (inAuth || inOnboarding || inEligibility || atRoot || firstSegment === '(tabs)') : needsSetup ? !inOnboarding : onboardingComplete && (inAuth || inOnboarding || inEligibility || inTeen || atRoot));
 
   return (
-    <RecipeProvider>
-      <FoodProvider>
-        <WorkoutProvider>
-          <RunProvider>
-            <ProgressProvider>
-              <Stack>
-                <Stack.Screen
-                  name="index"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="auth"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="onboarding"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="(tabs)"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="food/add"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="profile/nutrition"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="profile/edit"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="profile/goals"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="profile/account"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="workout/details"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="workout/start"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="workout/strength"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-
-                <Stack.Screen
-                  name="workout/run"
-                  options={{
-                    headerShown: false,
-                  }}
-                />
-              </Stack>
-            </ProgressProvider>
-          </RunProvider>
-        </WorkoutProvider>
-      </FoodProvider>
-    </RecipeProvider>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <RecipeProvider key={(session?.user.id ?? 'guest') + ':' + (ageBand ?? 'checking')}>
+        <FoodProvider>
+          <WorkoutProvider>
+            <RunProvider>
+              <ProgressProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="legal/privacy" />
+                  <Stack.Screen name="legal/terms" />
+                  <Stack.Protected guard={!signedIn || loading}>
+                    <Stack.Screen name="auth" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={signedIn}>
+                    <Stack.Screen name="profile/delete-account" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={needsAge}>
+                    <Stack.Screen name="age-eligibility" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={teen}>
+                    <Stack.Screen name="teen" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={needsSetup}>
+                    <Stack.Screen name="onboarding" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={onboardingComplete}>
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="food/add" />
+                    <Stack.Screen name="food/recipe" />
+                    <Stack.Screen name="food/recipes" />
+                    <Stack.Screen name="profile/nutrition" />
+                    <Stack.Screen name="profile/edit" />
+                    <Stack.Screen name="profile/goals" />
+                    <Stack.Screen name="profile/progress-photos" />
+                  </Stack.Protected>
+                  <Stack.Protected guard={onboardingComplete || teen}>
+                    <Stack.Screen name="profile/account" />
+                    <Stack.Screen name="profile/notifications" />
+                    <Stack.Screen name="workout/details" />
+                    <Stack.Screen name="workout/start" />
+                    <Stack.Screen name="workout/strength" />
+                    <Stack.Screen name="workout/run" />
+                    <Stack.Screen name="workout/cycling" />
+                    <Stack.Screen name="planner" />
+                    <Stack.Screen name="meal-journal" />
+                  </Stack.Protected>
+                </Stack>
+              </ProgressProvider>
+            </RunProvider>
+          </WorkoutProvider>
+        </FoodProvider>
+      </RecipeProvider>
+      <ReminderLifecycle userId={(onboardingComplete || teen) ? session?.user.id ?? null : null} authLoading={loading} routeReady={!!navigation?.key && (onboardingComplete || teen) && !changingRoute && !inDelete} />
+      {!inLegal && !(signedIn && inDelete) && (loading || failed || changingRoute) && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }]} accessibilityViewIsModal>
+          {failed ? <>
+            <Text style={{ color: colors.text, textAlign: 'center' }}>We couldn’t load your profile.</Text>
+            <Pressable onPress={() => void refreshProfile()}><Text style={{ color: colors.primary, fontWeight: '700' }}>Try again</Text></Pressable>
+            <Pressable onPress={() => router.push('/profile/delete-account' as import('expo-router').Href)}><Text style={{ color: colors.danger }}>Delete account</Text></Pressable>
+            <Pressable onPress={() => void supabase.auth.signOut()}><Text style={{ color: colors.textSecondary }}>Sign out</Text></Pressable>
+          </> : <ActivityIndicator size="large" color={colors.primary} />}
+        </View>
+      )}
+    </View>
   );
 }
 
 export default function RootLayout() {
-  return (
-    <AppearanceProvider>
-      <ProfileProvider>
-        <AppNavigator />
-      </ProfileProvider>
-    </AppearanceProvider>
-  );
+  return <AppearanceProvider><ProfileProvider><AppNavigator /></ProfileProvider></AppearanceProvider>;
 }

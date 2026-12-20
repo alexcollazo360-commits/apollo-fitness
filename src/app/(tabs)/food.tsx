@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import AppCard from '../../components/AppCard';
+import PlannerCard from '../../components/PlannerCard';
 import { useAppearance } from '../../context/AppearanceContext';
 
 import {
@@ -1073,6 +1074,8 @@ export default function FoodScreen() {
             )}
           </View>
         </View>
+
+        <PlannerCard filter="meal" />
 
         <AppCard>
           <View

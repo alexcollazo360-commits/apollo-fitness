@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useRouter, type Href } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
@@ -19,6 +19,9 @@ import { spacing } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useProgress } from '../../context/ProgressContext';
 import { useWorkout } from '../../context/WorkoutContext';
+import { useProfile } from '../../context/ProfileContext';
+import { TutorialProvider, useTutorial } from '../../context/TutorialContext';
+import TutorialPanel from '../../components/TutorialPanel';
 
 const TAB_ICONS = {
   index: { active: 'home', inactive: 'home-outline' },
@@ -42,6 +45,7 @@ function ApolloTabBar({
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { colors, resolvedAppearance } = useAppearance();
+  const { step, advance } = useTutorial();
 
   const [quickActionsVisible, setQuickActionsVisible] =
     useState(false);
@@ -60,12 +64,10 @@ function ApolloTabBar({
       setWeightError('Enter a valid weight greater than zero.');
       return;
     }
-    const now = new Date();
-    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     setSavingWeight(true);
     setWeightError('');
     try {
-      await addWeightEntry(value, date);
+      await addWeightEntry(value);
       setWeightVisible(false);
       setWeight('');
     } catch {
@@ -94,6 +96,16 @@ function ApolloTabBar({
       onPress: () => router.push('/workout/run'),
     },
     {
+      label: 'Start Cycling',
+      icon: 'bicycle-outline',
+      onPress: () => router.push('/workout/cycling' as Href),
+    },
+    {
+      label: 'Progress Photo',
+      icon: 'camera-outline',
+      onPress: () => router.push('/profile/progress-photos' as Href),
+    },
+    {
       label: 'Log Weight',
       icon: 'scale-outline',
       onPress: () => {
@@ -115,6 +127,8 @@ function ApolloTabBar({
     const { options } = descriptors[route.key];
     const isFocused = state.index === index;
     const icons = TAB_ICONS[routeName];
+    const tutorialTarget = routeName === 'index' ? 'home' : routeName;
+    const highlighted = step === tutorialTarget;
 
     const label =
       typeof options.title === 'string'
@@ -132,9 +146,9 @@ function ApolloTabBar({
         canPreventDefault: true,
       });
 
-      if (!isFocused && !event.defaultPrevented) {
-        navigation.navigate(route.name, route.params);
-      }
+      if (event.defaultPrevented) return;
+      if (!isFocused) navigation.navigate(route.name, route.params);
+      advance(tutorialTarget);
     };
 
     const onLongPress = () => {
@@ -155,7 +169,8 @@ function ApolloTabBar({
         testID={options.tabBarButtonTestID}
         onPress={onPress}
         onLongPress={onLongPress}
-        style={styles.tabItem}
+        style={[styles.tabItem, highlighted && { borderWidth: 2, borderColor: colors.primary }]}
+        accessibilityHint={highlighted ? 'Opens the next step of the app tutorial' : undefined}
       >
         <Ionicons
           name={isFocused ? icons.active : icons.inactive}
@@ -206,12 +221,13 @@ function ApolloTabBar({
               accessibilityState={{
                 expanded: quickActionsVisible,
               }}
-              onPress={() => setQuickActionsVisible(true)}
+              onPress={() => { setQuickActionsVisible(true); advance('add'); }}
               style={({ pressed }) => [
                 styles.addButton,
                 {
                   backgroundColor: colors.primary,
                   opacity: pressed ? 0.8 : 1,
+                  ...(step === 'add' ? { borderWidth: 3, borderColor: colors.text } : {}),
                 },
               ]}
             >
@@ -355,6 +371,13 @@ function ApolloTabBar({
 }
 
 export default function TabsLayout() {
+  const { session } = useProfile();
+  const userId = session?.user.id;
+  if (!userId) return null;
+  return <TutorialProvider key={userId} userId={userId}><TabsContent /></TutorialProvider>;
+}
+
+function TabsContent() {
   const insets = useSafeAreaInsets();
   const { colors } = useAppearance();
 
@@ -390,6 +413,8 @@ export default function TabsLayout() {
           </Text>
         </View>
       </View>
+
+      <TutorialPanel />
 
       <Tabs
         tabBar={(props) => <ApolloTabBar {...props} />}

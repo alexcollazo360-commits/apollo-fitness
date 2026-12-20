@@ -1,5 +1,5 @@
 import {
-    useLocalSearchParams,
+    Redirect,
     useRouter,
 } from 'expo-router';
 import { useState } from 'react';
@@ -13,10 +13,13 @@ import {
 } from 'react-native';
 
 import {
-    colors,
+    type ThemeColors,
     fontSize,
     spacing,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
+import { useOnboardingDraft } from '../../context/OnboardingDraftContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type GoalOption = {
   value:
@@ -50,28 +53,24 @@ const goalOptions: GoalOption[] = [
 
 export default function OnboardingGoalScreen() {
   const router = useRouter();
+  const { colors } = useAppearance();
+  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const { draft, updateDraft } = useOnboardingDraft();
 
-  const {
-    displayName,
-    heightInches,
-    currentWeight,
-  } = useLocalSearchParams<{
-    displayName: string;
-    heightInches: string;
-    currentWeight: string;
-  }>();
+  const { displayName, heightInches, currentWeight } = draft;
 
   const [
     selectedGoal,
     setSelectedGoal,
   ] = useState<
     GoalOption['value'] | null
-  >(null);
+  >(draft.fitnessGoal ?? null);
 
   const [
     goalWeight,
     setGoalWeight,
-  ] = useState('');
+  ] = useState(draft.goalWeight ?? '');
 
   const [error, setError] =
     useState('');
@@ -102,9 +101,7 @@ export default function OnboardingGoalScreen() {
 
       if (
         goalWeight.trim() === '' ||
-        Number.isNaN(
-          parsedGoalWeight
-        ) ||
+        !Number.isFinite(parsedGoalWeight) ||
         parsedGoalWeight <= 0
       ) {
         setError(
@@ -144,32 +141,20 @@ export default function OnboardingGoalScreen() {
         parsedGoalWeight;
     }
 
-    router.push({
-      pathname:
-        '/onboarding/activity',
-      params: {
-        displayName,
-        heightInches,
-        currentWeight,
-        fitnessGoal:
-          selectedGoal,
-        goalWeight:
-          String(
-            finalGoalWeight
-          ),
-      },
-    });
+    updateDraft({ fitnessGoal: selectedGoal, goalWeight: String(finalGoalWeight) });
+    router.push('/onboarding/activity');
   }
+
+  if (!displayName || !heightInches || !currentWeight) return <Redirect href="/onboarding" />;
 
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={
-        styles.container
-      }
+      contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.topSection}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={{ color: colors.primary, fontWeight: '600' }}>‹ Back</Text></Pressable>
         <Text style={styles.step}>
           STEP 2 OF 4
         </Text>
@@ -379,8 +364,7 @@ export default function OnboardingGoalScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:

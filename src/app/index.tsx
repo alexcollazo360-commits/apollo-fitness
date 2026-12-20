@@ -1,5 +1,7 @@
-import { Redirect } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { useAppearance } from '../context/AppearanceContext';
 
 export default function Index() {
-  return <Redirect href="/(tabs)" />;
+  const { colors } = useAppearance();
+  return <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.primary} size="large" /></View>;
 }

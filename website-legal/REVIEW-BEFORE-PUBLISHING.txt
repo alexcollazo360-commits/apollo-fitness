@@ -1,0 +1,5 @@
+DRAFT: review all legal content with the owner and qualified counsel before public release.
+Proposed publisher ARELLIS LLC; proposed contact inquiries@arellis.org; proposed 16+ eligibility with teen safeguards. Confirm all three.
+Confirm actual provider contracts, data location and backup/log retention periods, applicable privacy rights, support inbox monitoring, individual record deletion, device cache cleanup, and App Store / Google Play disclosures. These drafts contain no subscription provisions; update them when monetization is defined.
+To publish reviewed pages in the existing Arellis Next.js site, place privacy.html, terms.html and delete-account.html in its public/apollo/ directory, then deploy via your existing workflow. Proposed URLs: https://arellis.org/apollo/privacy.html, https://arellis.org/apollo/terms.html, https://arellis.org/apollo/delete-account.html. Verify they are publicly accessible before entering them in the stores. They have not been published.
+

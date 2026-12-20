@@ -1,10 +1,12 @@
+import { queueTutorial } from '../../context/TutorialContext';
 import {
-    useLocalSearchParams,
+    Redirect,
     useRouter,
 } from 'expo-router';
 import {
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 import {
@@ -18,11 +20,15 @@ import {
 } from 'react-native';
 
 import {
-    colors,
+    type ThemeColors,
     fontSize,
     spacing,
 } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
+import { useOnboardingDraft } from '../../context/OnboardingDraftContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProfile } from '../../context/ProfileContext';
+import { supabase } from '../../lib/supabase';
 import { useProgress } from '../../context/ProgressContext';
 
 type MacroSplit = {
@@ -59,42 +65,30 @@ function getMacroSplit(
 
 export default function OnboardingTargetsScreen() {
   const router = useRouter();
+  const { colors } = useAppearance();
+  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const { draft, updateDraft } = useOnboardingDraft();
 
-  const {
-    displayName,
-    heightInches,
-    currentWeight,
-    fitnessGoal,
-    goalWeight,
-    activityLevel,
-  } = useLocalSearchParams<{
-    displayName: string;
-    heightInches: string;
-    currentWeight: string;
-    fitnessGoal: string;
-    goalWeight: string;
-    activityLevel: string;
-  }>();
+  const { displayName, heightInches, currentWeight, fitnessGoal, goalWeight, activityLevel } = draft;
 
   const {
     profile,
     loading: profileLoading,
-    updateNutritionTargets,
-    updatePersonalInfo,
-    updateFitnessGoals,
-    completeOnboarding,
+    saveOnboarding,
   } = useProfile();
 
   const {
     weightEntries,
     addWeightEntry,
-    updateWeightEntry,
+    loading: weightLoading,
   } = useProgress();
 
   const [
     calories,
     setCalories,
-  ] = useState('');
+  ] = useState(draft.calories ?? '');
+  const finishing = useRef(false);
 
   const [
     saving,
@@ -105,7 +99,7 @@ export default function OnboardingTargetsScreen() {
     useState('');
 
   useEffect(() => {
-    if (!profile) {
+    if (!profile || draft.calories !== undefined) {
       return;
     }
 
@@ -114,7 +108,7 @@ export default function OnboardingTargetsScreen() {
         profile.dailyCalorieTarget
       )
     );
-  }, [profile]);
+  }, [profile, draft.calories]);
 
   const macroSplit =
     useMemo(
@@ -131,9 +125,7 @@ export default function OnboardingTargetsScreen() {
         Number(calories);
 
       if (
-        Number.isNaN(
-          parsedCalories
-        ) ||
+        !Number.isFinite(parsedCalories) ||
         parsedCalories <= 0
       ) {
         return {
@@ -184,37 +176,9 @@ export default function OnboardingTargetsScreen() {
     return `${year}-${month}-${day}`;
   }
 
-  async function saveStartingWeight(
-    weight: number
-  ) {
-    const today =
-      getLocalDateString(
-        new Date()
-      );
-
-    const todaysEntry =
-      weightEntries.find(
-        (entry) =>
-          entry.loggedDate === today
-      );
-
-    if (todaysEntry) {
-      await updateWeightEntry(
-        todaysEntry.id,
-        weight,
-        today
-      );
-
-      return;
-    }
-
-    await addWeightEntry(
-      weight,
-      today
-    );
-  }
-
   async function handleFinish() {
+    if (finishing.current || weightLoading || profileLoading) return;
+    if (profile?.onboardingCompleted) { router.replace('/(tabs)'); return; }
     setError('');
 
     const trimmedName =
@@ -242,9 +206,7 @@ export default function OnboardingTargetsScreen() {
 
     if (
       calories.trim() === '' ||
-      Number.isNaN(
-        parsedCalories
-      ) ||
+      !Number.isFinite(parsedCalories) ||
       parsedCalories <= 0
     ) {
       setError(
@@ -255,17 +217,11 @@ export default function OnboardingTargetsScreen() {
     }
 
     if (
-      Number.isNaN(
-        parsedCurrentWeight
-      ) ||
+      !Number.isFinite(parsedCurrentWeight) ||
       parsedCurrentWeight <= 0 ||
-      Number.isNaN(
-        parsedGoalWeight
-      ) ||
+      !Number.isFinite(parsedGoalWeight) ||
       parsedGoalWeight <= 0 ||
-      Number.isNaN(
-        parsedHeight
-      ) ||
+      !Number.isFinite(parsedHeight) ||
       parsedHeight <= 0
     ) {
       setError(
@@ -286,91 +242,39 @@ export default function OnboardingTargetsScreen() {
       return;
     }
 
+    finishing.current = true;
     setSaving(true);
-
-    const personalInfoSaved =
-      await updatePersonalInfo({
-        displayName:
-          trimmedName,
-        currentWeight:
-          parsedCurrentWeight,
-        heightInches:
-          parsedHeight,
+    try {
+      // Never overwrite an existing measurement during setup or a retry.
+      if (!profile || profile.onboardingCompleted) return;
+      if (weightEntries.length === 0) {
+        const { data, error: historyError } = await supabase
+          .from('weight_entries').select('id').eq('user_id', profile.id).limit(1);
+        if (historyError) throw historyError;
+        if (!data?.length) await addWeightEntry(parsedCurrentWeight, getLocalDateString(new Date()));
+      }
+      await queueTutorial(profile.id);
+      const success = await saveOnboarding({
+        displayName: trimmedName, currentWeight: parsedCurrentWeight, heightInches: parsedHeight,
+        goalWeight: parsedGoalWeight, activityLevel, fitnessGoal,
+        dailyCalorieTarget: parsedCalories,
+        proteinTarget: calculatedMacros.protein,
+        carbTarget: calculatedMacros.carbs,
+        fatTarget: calculatedMacros.fat,
       });
-
-    if (!personalInfoSaved) {
+      if (!success) setError('Your setup could not be saved. Please try again.');
+      // The shared navigator opens Home after the setup flag is saved.
+    } catch {
+      setError('Your setup could not be saved. Please try again.');
+    } finally {
+      finishing.current = false;
       setSaving(false);
-
-      setError(
-        'We could not save your personal information.'
-      );
-
-      return;
     }
-
-    const goalsSaved =
-      await updateFitnessGoals({
-        goalWeight:
-          parsedGoalWeight,
-        activityLevel,
-        fitnessGoal,
-      });
-
-    if (!goalsSaved) {
-      setSaving(false);
-
-      setError(
-        'We could not save your fitness goals.'
-      );
-
-      return;
-    }
-
-    const nutritionSaved =
-      await updateNutritionTargets({
-        dailyCalorieTarget:
-          parsedCalories,
-        proteinTarget:
-          calculatedMacros.protein,
-        carbTarget:
-          calculatedMacros.carbs,
-        fatTarget:
-          calculatedMacros.fat,
-      });
-
-    if (!nutritionSaved) {
-      setSaving(false);
-
-      setError(
-        'We could not save your nutrition targets.'
-      );
-
-      return;
-    }
-
-    await saveStartingWeight(
-      parsedCurrentWeight
-    );
-
-    const onboardingSaved =
-      await completeOnboarding();
-
-    if (!onboardingSaved) {
-      setSaving(false);
-
-      setError(
-        'Your information was saved, but Apollo could not complete setup.'
-      );
-
-      return;
-    }
-
-    setSaving(false);
-
-    router.replace('/(tabs)');
   }
 
-  if (profileLoading) {
+  if (!displayName || !heightInches || !currentWeight || !fitnessGoal || !goalWeight || !activityLevel) return <Redirect href="/onboarding" />;
+
+  if (profileLoading || weightLoading) {
     return (
       <View
         style={
@@ -396,9 +300,7 @@ export default function OnboardingTargetsScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={
-        styles.container
-      }
+      contentContainerStyle={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}
       keyboardShouldPersistTaps="handled"
     >
       <View
@@ -488,9 +390,8 @@ export default function OnboardingTargetsScreen() {
             <TextInput
               style={styles.input}
               value={calories}
-              onChangeText={
-                setCalories
-              }
+              editable={!saving}
+              onChangeText={(value) => { setCalories(value); updateDraft({ calories: value }); }}
               placeholder="2200"
               placeholderTextColor={
                 colors.textSecondary
@@ -520,7 +421,7 @@ export default function OnboardingTargetsScreen() {
               styles.macroCardTitle
             }
           >
-            Recommended Macros
+            Macro Breakdown
           </Text>
 
           <Text
@@ -537,7 +438,7 @@ export default function OnboardingTargetsScreen() {
             styles.macroDescription
           }
         >
-          Based on your{' '}
+          Calculated from your chosen target and{' '}
           {fitnessGoal?.toLowerCase()}{' '}
           goal.
         </Text>
@@ -707,8 +608,7 @@ export default function OnboardingTargetsScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor:

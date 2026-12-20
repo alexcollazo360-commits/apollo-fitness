@@ -19,6 +19,7 @@ import {
 } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
+import { useProgress } from '../../context/ProgressContext';
 
 export default function EditProfileScreen() {
   const { colors } = useAppearance();
@@ -30,6 +31,7 @@ export default function EditProfileScreen() {
     profile,
     updatePersonalInfo,
   } = useProfile();
+  const { currentWeight, loading: weightLoading } = useProgress();
 
   const [
     displayName,
@@ -44,11 +46,6 @@ export default function EditProfileScreen() {
   const [
     heightInches,
     setHeightInches,
-  ] = useState('');
-
-  const [
-    currentWeight,
-    setCurrentWeight,
   ] = useState('');
 
   const [
@@ -87,17 +84,6 @@ export default function EditProfileScreen() {
       setHeightInches('');
     }
 
-    if (
-      profile.currentWeight !== null
-    ) {
-      setCurrentWeight(
-        String(
-          profile.currentWeight
-        )
-      );
-    } else {
-      setCurrentWeight('');
-    }
   }, [profile]);
 
   async function handleSave() {
@@ -122,11 +108,6 @@ export default function EditProfileScreen() {
       heightInches.trim() === ''
         ? null
         : Number(heightInches);
-
-    const weightValue =
-      currentWeight.trim() === ''
-        ? null
-        : Number(currentWeight);
 
     if (
       feetValue !== null &&
@@ -154,21 +135,6 @@ export default function EditProfileScreen() {
       Alert.alert(
         'Invalid height',
         'Inches must be between 0 and 11.'
-      );
-
-      return;
-    }
-
-    if (
-      weightValue !== null &&
-      (!Number.isFinite(
-        weightValue
-      ) ||
-        weightValue <= 0)
-    ) {
-      Alert.alert(
-        'Invalid weight',
-        'Please enter a valid current weight.'
       );
 
       return;
@@ -204,8 +170,6 @@ export default function EditProfileScreen() {
       await updatePersonalInfo({
         displayName:
           trimmedName,
-        currentWeight:
-          weightValue,
         heightInches:
           totalHeightInches,
       });
@@ -360,18 +324,21 @@ export default function EditProfileScreen() {
             CURRENT WEIGHT (LB)
           </Text>
 
-          <TextInput
-            style={styles.input}
-            value={currentWeight}
-            onChangeText={
-              setCurrentWeight
-            }
-            keyboardType="decimal-pad"
-            placeholder="200"
-            placeholderTextColor={
-              colors.textSecondary
-            }
-          />
+          <Text style={styles.input}>
+            {weightLoading ? 'Loading…' : currentWeight !== null
+              ? `${currentWeight} lbs`
+              : 'Not set'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={saving}
+            onPress={() => router.navigate({
+              pathname: '/(tabs)/profile',
+              params: { section: 'progress' },
+            })}
+          >
+            <Text style={styles.weightLink}>Log or edit weight in Progress</Text>
+          </Pressable>
         </View>
       </AppCard>
 
@@ -496,6 +463,13 @@ function createStyles(colors: ThemeColors) {
       color: colors.text,
       fontSize:
         fontSize.body,
+    },
+
+    weightLink: {
+      color: colors.primary,
+      fontSize: fontSize.body,
+      fontWeight: '600',
+      paddingVertical: spacing.xs,
     },
 
     saveButton: {

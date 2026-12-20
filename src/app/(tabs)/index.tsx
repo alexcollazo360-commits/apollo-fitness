@@ -17,6 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import AppCard from '../../components/AppCard';
+import PlannerCard from '../../components/PlannerCard';
+import AchievementCard from '../../components/AchievementCard';
 import {
   borderRadius,
   fontSize,
@@ -29,6 +31,7 @@ import { useProfile } from '../../context/ProfileContext';
 import { useProgress } from '../../context/ProgressContext';
 import { useWorkout } from '../../context/WorkoutContext';
 import { useDailySteps } from '../../hooks/useDailySteps';
+import { activityName, activitySummary, useCompletedActivities } from '../../hooks/useCompletedActivities';
 
 type Meal =
   | 'Breakfast'
@@ -90,11 +93,8 @@ export default function TodayScreen() {
     addWeightEntry,
   } = useProgress();
 
-  const {
-    activeWorkout,
-    workoutHistory,
-    historyLoading,
-  } = useWorkout();
+  const { activeWorkout } = useWorkout();
+  const { activities, historyLoading } = useCompletedActivities();
 
   const [
     weightModalVisible,
@@ -257,20 +257,14 @@ export default function TodayScreen() {
       .split(/\s+/)[0] ??
     null;
 
-  const todaysCompletedWorkouts =
-    workoutHistory.filter(
-      (workout) =>
-        workout.workoutDate ===
-        todayDate
-    );
+  const todaysCompletedWorkouts = activities.filter((activity) => activity.date === todayDate);
 
   const todaysCompletedWorkout =
     todaysCompletedWorkouts[0] ??
     null;
 
   const activeWorkoutIsToday =
-    activeWorkout?.workoutDate ===
-    todayDate;
+    activeWorkout?.workoutDate === todayDate && !activeWorkout.completedAt;
 
   const activeExerciseCount =
     activeWorkoutIsToday
@@ -349,7 +343,7 @@ export default function TodayScreen() {
   }
 
   function goToStartWorkout() {
-    if (activeWorkout) {
+    if (activeWorkout && !activeWorkout.completedAt) {
       router.push('/workout/strength');
       return;
     }
@@ -378,15 +372,14 @@ export default function TodayScreen() {
   }
 
   async function handleSaveWeight() {
+    if (savingWeight) return;
     const parsedWeight =
       Number(quickWeight);
 
     if (
       quickWeight.trim() ===
         '' ||
-      Number.isNaN(
-        parsedWeight
-      ) ||
+      !Number.isFinite(parsedWeight) ||
       parsedWeight <= 0
     ) {
       showMessage(
@@ -409,6 +402,8 @@ export default function TodayScreen() {
       setWeightModalVisible(
         false
       );
+    } catch {
+      showMessage('Unable to save weight', 'Your entry could not be saved. Please try again.');
     } finally {
       setSavingWeight(false);
     }
@@ -469,6 +464,10 @@ export default function TodayScreen() {
             ) : null}
           </View>
         </View>
+
+        <PlannerCard />
+
+        <AchievementCard compact onOpen={goToProgress} />
 
         <AppCard>
           <View style={styles.cardHeader}>
@@ -1081,7 +1080,7 @@ export default function TodayScreen() {
                       styles.statusText
                     }
                   >
-                    IN PROGRESS
+                    IN PROGRESS{todaysCompletedWorkouts.length > 0 ? ` · ${todaysCompletedWorkouts.length} DONE TODAY` : ''}
                   </Text>
                 </View>
 
@@ -1178,7 +1177,7 @@ export default function TodayScreen() {
                       styles.statusText
                     }
                   >
-                    COMPLETED
+                    {todaysCompletedWorkouts.length === 1 ? 'COMPLETED' : `${todaysCompletedWorkouts.length} COMPLETED TODAY`}
                   </Text>
                 </View>
 
@@ -1191,7 +1190,9 @@ export default function TodayScreen() {
                   }
                 >
                   {
-                    todaysCompletedWorkout.name
+                    todaysCompletedWorkouts.length === 1
+                      ? activityName(todaysCompletedWorkout)
+                      : `${todaysCompletedWorkouts.length} Workouts`
                   }
                 </Text>
 
@@ -1200,14 +1201,7 @@ export default function TodayScreen() {
                     styles.workoutMeta
                   }
                 >
-                  {
-                    todaysCompletedWorkout.exerciseCount
-                  }{' '}
-                  exercises ·{' '}
-                  {
-                    todaysCompletedWorkout.setCount
-                  }{' '}
-                  sets
+                  {todaysCompletedWorkouts.length > 1 ? 'Latest: ' : ''}{activitySummary(todaysCompletedWorkout)}
                 </Text>
               </View>
 
