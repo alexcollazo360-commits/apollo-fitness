@@ -1,20 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-    createContext,
-    type ReactNode,
-    useContext,
-    useEffect,
-    useMemo,
-    useState,
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
 } from 'react';
 import { useColorScheme } from 'react-native';
 
 import {
-    type AppearancePreference,
-    colorPalettes,
-    resolveAppearance,
-    type ResolvedAppearance,
-    type ThemeColors,
+  type AppearancePreference,
+  colorPalettes,
+  resolveAppearance,
+  type ResolvedAppearance,
+  type ThemeColors,
 } from '../constants/theme';
 
 const STORAGE_KEY = 'apollo-ultra:appearance-preference';
@@ -71,7 +71,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
   const resolvedAppearance = resolveAppearance(
     preference,
-    systemAppearance
+    systemAppearance === 'light' || systemAppearance === 'dark'
+      ? systemAppearance
+      : null
   );
 
   const value = useMemo<AppearanceContextValue>(

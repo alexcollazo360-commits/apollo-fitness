@@ -466,11 +466,6 @@ export default function WorkoutScreen() {
   const addExerciseY =
     useRef(0);
 
-  const [
-    fabOpen,
-    setFabOpen,
-  ] = useState(false);
-
 
   const {
     activeWorkout,
@@ -1625,14 +1620,7 @@ export default function WorkoutScreen() {
     });
   }
 
-  function openRunTracker() {
-    setFabOpen(false);
-    router.push('/workout/run');
-  }
-
-  function openWorkoutFromFab() {
-    setFabOpen(false);
-
+  function openWorkout() {
     if (activeWorkout) {
       router.push('/workout/strength');
       return;
@@ -1790,14 +1778,12 @@ export default function WorkoutScreen() {
         contentContainerStyle={[
           styles.container,
           {
-            paddingTop:
-              insets.top +
-              spacing.md,
+            paddingTop: spacing.md,
             paddingBottom:
               Math.max(
                 insets.bottom,
                 10
-              ) + 140,
+              ) + 100,
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -1805,48 +1791,6 @@ export default function WorkoutScreen() {
       <View
         style={styles.header}
       >
-        <View
-          style={
-            styles.brandRow
-          }
-        >
-          <View
-            style={
-              styles.brandMark
-            }
-          >
-            <Text
-              style={
-                styles.brandMarkText
-              }
-            >
-              AU
-            </Text>
-          </View>
-
-          <View
-            style={
-              styles.brandCopy
-            }
-          >
-            <Text
-              style={
-                styles.brandName
-              }
-            >
-              APOLLO ULTRA
-            </Text>
-
-            <Text
-              style={
-                styles.brandTagline
-              }
-            >
-              TRACK TODAY. BUILD TOMORROW.
-            </Text>
-          </View>
-        </View>
-
         <View
           style={
             styles.workoutHeading
@@ -1857,7 +1801,7 @@ export default function WorkoutScreen() {
               styles.screenTitle
             }
           >
-            Workout
+            Workouts
           </Text>
 
           <Text
@@ -2029,7 +1973,7 @@ export default function WorkoutScreen() {
 
         <Pressable
           style={styles.todayWorkoutAction}
-          onPress={openWorkoutFromFab}
+          onPress={openWorkout}
         >
           <Text style={styles.todayWorkoutActionText}>
             {activeWorkout
@@ -3374,55 +3318,6 @@ export default function WorkoutScreen() {
       )}
 
       </ScrollView>
-
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.fabLayer,
-          {
-            bottom:
-              Math.max(
-                insets.bottom,
-                10
-              ) + 78,
-          },
-        ]}
-      >
-        {fabOpen && (
-          <View style={styles.fabMenu}>
-            <Pressable
-              style={styles.fabAction}
-              onPress={openWorkoutFromFab}
-            >
-              <Text style={styles.fabActionText}>
-                {activeWorkout
-                  ? 'Resume Workout'
-                  : 'Start Workout'}
-              </Text>
-            </Pressable>
-
-          </View>
-        )}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            fabOpen
-              ? 'Close workout actions'
-              : 'Open workout actions'
-          }
-          style={styles.fabButton}
-          onPress={() =>
-            setFabOpen(
-              (current) => !current
-            )
-          }
-        >
-          <Text style={styles.fabButtonText}>
-            {fabOpen ? '×' : '+'}
-          </Text>
-        </Pressable>
-      </View>
     </GestureHandlerRootView>
   );
 }
@@ -3451,52 +3346,6 @@ function createStyles(colors: ThemeColors) {
     header: {
       marginBottom: 2,
       gap: 8,
-    },
-
-    brandRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-    },
-
-    brandMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      backgroundColor:
-        colors.surface,
-    },
-
-    brandMarkText: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-    },
-
-    brandCopy: {
-      flex: 1,
-      gap: 1,
-    },
-
-    brandName: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 2.2,
-    },
-
-    brandTagline: {
-      color:
-        colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1.05,
     },
 
     workoutHeading: {
@@ -4950,56 +4799,5 @@ function createStyles(colors: ThemeColors) {
       fontWeight: '700',
     },
 
-    fabLayer: {
-      position: 'absolute',
-      right: spacing.lg,
-      alignItems: 'flex-end',
-      gap: spacing.sm,
-    },
-
-    fabMenu: {
-      alignItems: 'flex-end',
-      gap: spacing.sm,
-    },
-
-    fabAction: {
-      minHeight: 44,
-      backgroundColor:
-        colors.surface,
-      borderColor:
-        colors.border,
-      borderWidth: 1,
-      borderRadius: 22,
-      paddingHorizontal:
-        spacing.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    fabActionText: {
-      color: colors.text,
-      fontSize:
-        fontSize.small,
-      fontWeight: '700',
-    },
-
-    fabButton: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      backgroundColor:
-        colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    fabButtonText: {
-      color:
-        colors.background,
-      fontSize: 34,
-      lineHeight: 38,
-      fontWeight: '400',
-      textAlign: 'center',
-    },
     });
 }

@@ -74,11 +74,6 @@ export default function FoodScreen() {
 
   const router = useRouter();
 
-  const [
-    fabOpen,
-    setFabOpen,
-  ] = useState(false);
-
   const {
     foodEntries,
     addFoodEntry,
@@ -427,17 +422,7 @@ export default function FoodScreen() {
 
 
 
-  function handleAddFood() {
-    setFabOpen(false);
-
-    router.push(
-      '/food/add'
-    );
-  }
-
   function handleCreateRecipe() {
-    setFabOpen(false);
-
     router.push(
       '/food/recipe'
     );
@@ -984,63 +969,19 @@ export default function FoodScreen() {
         contentContainerStyle={[
           styles.container,
           {
-            paddingTop:
-              insets.top +
-              spacing.md,
+            paddingTop: spacing.md,
 
             paddingBottom:
               Math.max(
                 insets.bottom,
                 10
-              ) + 150,
+              ) + 100,
           },
         ]}
       >
         <View
           style={styles.header}
         >
-          <View
-            style={
-              styles.brandRow
-            }
-          >
-            <View
-              style={
-                styles.brandMark
-              }
-            >
-              <Text
-                style={
-                  styles.brandMarkText
-                }
-              >
-                AU
-              </Text>
-            </View>
-
-            <View
-              style={
-                styles.brandCopy
-              }
-            >
-              <Text
-                style={
-                  styles.brandName
-                }
-              >
-                APOLLO ULTRA
-              </Text>
-
-              <Text
-                style={
-                  styles.brandTagline
-                }
-              >
-                TRACK TODAY. BUILD TOMORROW.
-              </Text>
-            </View>
-          </View>
-
           <View
             style={
               styles.foodHeading
@@ -1823,151 +1764,6 @@ export default function FoodScreen() {
         )}
       </ScrollView>
 
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.fabContainer,
-          {
-            bottom:
-              Math.max(
-                insets.bottom,
-                10
-              ) + 78,
-          },
-        ]}
-      >
-        {fabOpen && (
-          <View
-            style={
-              styles.fabActions
-            }
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Create recipe"
-              onPress={
-                handleCreateRecipe
-              }
-              style={({
-                pressed,
-              }) => [
-                styles.fabActionRow,
-
-                pressed &&
-                  styles.pressed,
-              ]}
-            >
-              <View
-                style={
-                  styles.fabActionLabel
-                }
-              >
-                <Text
-                  style={
-                    styles.fabActionLabelText
-                  }
-                >
-                  Create Recipe
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.fabActionButton
-                }
-              >
-                <Ionicons
-                  name="restaurant-outline"
-                  size={22}
-                  color={
-                    colors.background
-                  }
-                />
-              </View>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add food"
-              onPress={
-                handleAddFood
-              }
-              style={({
-                pressed,
-              }) => [
-                styles.fabActionRow,
-
-                pressed &&
-                  styles.pressed,
-              ]}
-            >
-              <View
-                style={
-                  styles.fabActionLabel
-                }
-              >
-                <Text
-                  style={
-                    styles.fabActionLabelText
-                  }
-                >
-                  Add Food
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.fabActionButton
-                }
-              >
-                <Ionicons
-                  name="add-outline"
-                  size={24}
-                  color={
-                    colors.background
-                  }
-                />
-              </View>
-            </Pressable>
-          </View>
-        )}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            fabOpen
-              ? 'Close food actions'
-              : 'Open food actions'
-          }
-          onPress={() =>
-            setFabOpen(
-              (current) =>
-                !current
-            )
-          }
-          style={({
-            pressed,
-          }) => [
-            styles.fabButton,
-
-            pressed &&
-              styles.fabButtonPressed,
-          ]}
-        >
-          <Ionicons
-            name={
-              fabOpen
-                ? 'close'
-                : 'add'
-            }
-            size={30}
-            color={
-              colors.background
-            }
-          />
-        </Pressable>
-      </View>
-
       <Modal
         visible={
           Boolean(
@@ -2693,52 +2489,6 @@ function createStyles(colors: ThemeColors) {
       gap: 8,
     },
 
-    brandRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-    },
-
-    brandMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      backgroundColor:
-        colors.surface,
-    },
-
-    brandMarkText: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-    },
-
-    brandCopy: {
-      flex: 1,
-      gap: 1,
-    },
-
-    brandName: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 2.2,
-    },
-
-    brandTagline: {
-      color:
-        colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1.05,
-    },
-
     foodHeading: {
       marginTop: 14,
       marginBottom: 8,
@@ -2759,141 +2509,6 @@ function createStyles(colors: ThemeColors) {
       lineHeight: 15,
       fontWeight: '600',
       marginTop: 4,
-    },
-
-    fabContainer: {
-      position: 'absolute',
-
-      right: spacing.lg,
-
-      alignItems: 'flex-end',
-
-      gap: spacing.sm,
-    },
-
-    fabActions: {
-      alignItems: 'flex-end',
-
-      gap: spacing.sm,
-    },
-
-    fabActionRow: {
-      flexDirection: 'row',
-
-      alignItems: 'center',
-
-      justifyContent:
-        'flex-end',
-
-      gap: spacing.sm,
-    },
-
-    fabActionLabel: {
-      backgroundColor:
-        colors.surface,
-
-      borderColor:
-        colors.border,
-
-      borderWidth: 1,
-
-      borderRadius: 10,
-
-      paddingHorizontal:
-        spacing.md,
-
-      paddingVertical:
-        spacing.sm,
-
-      shadowColor: '#000000',
-
-      shadowOffset: {
-        width: 0,
-        height: 3,
-      },
-
-      shadowOpacity: 0.25,
-
-      shadowRadius: 6,
-
-      elevation: 8,
-    },
-
-    fabActionLabelText: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '700',
-    },
-
-    fabActionButton: {
-      width: 46,
-
-      height: 46,
-
-      borderRadius: 23,
-
-      alignItems: 'center',
-
-      justifyContent:
-        'center',
-
-      backgroundColor:
-        colors.primary,
-
-      shadowColor: '#000000',
-
-      shadowOffset: {
-        width: 0,
-        height: 3,
-      },
-
-      shadowOpacity: 0.28,
-
-      shadowRadius: 7,
-
-      elevation: 9,
-    },
-
-    fabButton: {
-      width: 58,
-
-      height: 58,
-
-      borderRadius: 29,
-
-      alignItems: 'center',
-
-      justifyContent:
-        'center',
-
-      backgroundColor:
-        colors.primary,
-
-      shadowColor: '#000000',
-
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
-
-      shadowOpacity: 0.32,
-
-      shadowRadius: 10,
-
-      elevation: 12,
-    },
-
-    fabButtonPressed: {
-      opacity: 0.82,
-
-      transform: [
-        {
-          scale: 0.96,
-        },
-      ],
     },
 
     copyDayButton: {
@@ -3656,13 +3271,6 @@ function createStyles(colors: ThemeColors) {
       fontWeight: '700',
     },
 
-    cardHeader: {
-      flexDirection: 'row',
-      justifyContent:
-        'space-between',
-      alignItems: 'center',
-      gap: spacing.md,
-    },
 
     nutritionDashboard: {
       flexDirection: 'row',

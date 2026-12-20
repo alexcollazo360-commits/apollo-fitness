@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 
@@ -582,7 +583,13 @@ function getGoalEtaText(
 
 
 
-export default function ProgressScreen() {
+export default function ProgressRoute() {
+  return (
+    <Redirect href={{ pathname: '/(tabs)/profile', params: { section: 'progress' } }} />
+  );
+}
+
+export function ProgressScreen() {
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -1959,11 +1966,7 @@ export default function ProgressScreen() {
 
         {
 
-          paddingTop:
-
-            insets.top +
-
-            spacing.md,
+          paddingTop: spacing.md,
 
           paddingBottom:
 
@@ -1982,26 +1985,6 @@ export default function ProgressScreen() {
       keyboardShouldPersistTaps="handled"
 
     >
-
-      <View style={styles.header}>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>AU</Text>
-          </View>
-
-          <View style={styles.brandCopy}>
-            <Text style={styles.brandName}>APOLLO ULTRA</Text>
-            <Text style={styles.brandTagline}>
-              TRACK TODAY. BUILD TOMORROW.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.progressHeading}>
-          <Text style={styles.screenTitle}>Progress</Text>
-          <Text style={styles.subtitle}>Track your results over time.</Text>
-        </View>
-      </View>
 
       <AppCard>
         <View style={styles.stepsHeader}>
@@ -4297,75 +4280,6 @@ function createStyles(colors: ThemeColors) {
     },
 
 
-
-    header: {
-      marginBottom: 2,
-      gap: 8,
-    },
-
-    brandRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-    },
-
-    brandMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-
-    brandMarkText: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-    },
-
-    brandCopy: {
-      flex: 1,
-      gap: 1,
-    },
-
-    brandName: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 2.2,
-    },
-
-    brandTagline: {
-      color: colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1.05,
-    },
-
-    progressHeading: {
-      marginTop: 14,
-      marginBottom: 8,
-    },
-
-    screenTitle: {
-      color: colors.text,
-      fontSize: 34,
-      lineHeight: 37,
-      fontWeight: '800',
-      letterSpacing: -1.25,
-    },
-
-    subtitle: {
-      color: colors.textSecondary,
-      fontSize: 11,
-      lineHeight: 15,
-      fontWeight: '600',
-      marginTop: 4,
-    },
 
     cardLabel: {
 

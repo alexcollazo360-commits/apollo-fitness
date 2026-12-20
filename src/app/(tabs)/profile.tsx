@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
+import { ProgressScreen } from './progress';
 
 import {
   Pressable,
@@ -33,6 +34,38 @@ import { useProfile } from '../../context/ProfileContext';
 
 
 export default function ProfileScreen() {
+  const router = useRouter();
+  const { section: requestedSection } = useLocalSearchParams<{ section?: string }>();
+  const section = requestedSection === 'progress' ? 'progress' : 'overview';
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.screenTitle}>Profile</Text>
+        <View style={styles.sectionSelector}>
+          {(['overview', 'progress'] as const).map((item) => (
+            <Pressable
+              key={item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: section === item }}
+              onPress={() => router.setParams({ section: item })}
+              style={[styles.sectionTab, section === item && styles.sectionTabActive]}
+            >
+              <Text style={[styles.sectionTabText, section === item && { color: colors.primary }]}>
+                {item === 'overview' ? 'Overview' : 'Progress'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {section === 'overview' ? <ProfileOverview /> : <ProgressScreen />}
+    </View>
+  );
+}
+
+function ProfileOverview() {
 
   const insets = useSafeAreaInsets();
 
@@ -227,7 +260,7 @@ export default function ProfileScreen() {
         styles.container,
         {
           paddingTop:
-            insets.top + spacing.md,
+            spacing.md,
           paddingBottom:
             Math.max(
               insets.bottom,
@@ -236,34 +269,6 @@ export default function ProfileScreen() {
         },
       ]}
     >
-      <View style={styles.header}>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>
-              AU
-            </Text>
-          </View>
-
-          <View style={styles.brandCopy}>
-            <Text style={styles.brandName}>
-              APOLLO ULTRA
-            </Text>
-            <Text style={styles.brandTagline}>
-              TRACK TODAY. BUILD TOMORROW.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.profileHeading}>
-          <Text style={styles.screenTitle}>
-            Profile
-          </Text>
-          <Text style={styles.subtitle}>
-            Your goals, targets & preferences.
-          </Text>
-        </View>
-      </View>
-
       <AppCard>
         <Pressable
           style={styles.identityTop}
@@ -587,6 +592,35 @@ export default function ProfileScreen() {
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
+    sectionHeader: {
+      paddingTop: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.sm,
+      gap: spacing.md,
+      backgroundColor: colors.background,
+    },
+    sectionSelector: {
+      flexDirection: 'row',
+      backgroundColor: colors.surfaceSecondary,
+      borderRadius: 14,
+      padding: 4,
+      gap: 4,
+    },
+    sectionTab: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 10,
+    },
+    sectionTabActive: {
+      backgroundColor: colors.surface,
+    },
+    sectionTabText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
     screen: {
       flex: 1,
       backgroundColor:
@@ -598,76 +632,12 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    header: {
-      marginBottom: 2,
-      gap: 8,
-    },
-
-    brandRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-    },
-
-    brandMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor:
-        colors.surface,
-    },
-
-    brandMarkText: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-    },
-
-    brandCopy: {
-      flex: 1,
-      gap: 1,
-    },
-
-    brandName: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 2.2,
-    },
-
-    brandTagline: {
-      color:
-        colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1.05,
-    },
-
-    profileHeading: {
-      marginTop: 14,
-      marginBottom: 8,
-    },
-
     screenTitle: {
       color: colors.text,
       fontSize: 34,
       lineHeight: 37,
       fontWeight: '800',
       letterSpacing: -1.25,
-    },
-
-    subtitle: {
-      color:
-        colors.textSecondary,
-      fontSize: 11,
-      lineHeight: 15,
-      fontWeight: '600',
-      marginTop: 4,
     },
 
     identityTop: {

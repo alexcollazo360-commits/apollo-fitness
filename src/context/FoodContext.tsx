@@ -99,6 +99,8 @@ export type DayHistoryItem = {
 
 type FoodContextType = {
 
+  getRecentRecipeHistory: (limit?: number) => Promise<RecentRecipeHistoryItem[]>;
+
   foodEntries: FoodEntry[];
 
   loading: boolean;

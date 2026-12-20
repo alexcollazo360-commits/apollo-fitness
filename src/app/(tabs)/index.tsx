@@ -97,11 +97,6 @@ export default function TodayScreen() {
   } = useWorkout();
 
   const [
-    fabOpen,
-    setFabOpen,
-  ] = useState(false);
-
-  const [
     weightModalVisible,
     setWeightModalVisible,
   ] = useState(false);
@@ -338,14 +333,13 @@ export default function TodayScreen() {
   }
 
   function goToProgress() {
-    router.push(
-      '/(tabs)/progress'
-    );
+    router.navigate({
+      pathname: '/(tabs)/profile',
+      params: { section: 'progress' },
+    });
   }
 
   function goToAddFood(meal?: Meal) {
-    setFabOpen(false);
-
     router.push({
       pathname: '/food/add',
       params: meal
@@ -355,8 +349,6 @@ export default function TodayScreen() {
   }
 
   function goToStartWorkout() {
-    setFabOpen(false);
-
     if (activeWorkout) {
       router.push('/workout/strength');
       return;
@@ -366,8 +358,6 @@ export default function TodayScreen() {
   }
 
   function openWeightModal() {
-    setFabOpen(false);
-
     setQuickWeight('');
 
     setWeightModalVisible(
@@ -439,11 +429,7 @@ export default function TodayScreen() {
         }
         contentContainerStyle={[
           styles.container,
-          {
-            paddingTop:
-              insets.top +
-              spacing.md,
-          },
+          { paddingBottom: Math.max(insets.bottom, 10) + 100 },
         ]}
       >
         <View
@@ -451,48 +437,6 @@ export default function TodayScreen() {
             styles.header
           }
         >
-          <View
-            style={
-              styles.brandRow
-            }
-          >
-            <View
-              style={
-                styles.brandMark
-              }
-            >
-              <Text
-                style={
-                  styles.brandMarkText
-                }
-              >
-                AU
-              </Text>
-            </View>
-
-            <View
-              style={
-                styles.brandCopy
-              }
-            >
-              <Text
-                style={
-                  styles.brandName
-                }
-              >
-                APOLLO ULTRA
-              </Text>
-
-              <Text
-                style={
-                  styles.brandTagline
-                }
-              >
-                TRACK TODAY. BUILD TOMORROW.
-              </Text>
-            </View>
-          </View>
-
           <View
             style={
               styles.greetingBlock
@@ -1569,205 +1513,6 @@ export default function TodayScreen() {
         </AppCard>
       </ScrollView>
 
-      {fabOpen && (
-        <Pressable
-          style={
-            styles.fabBackdrop
-          }
-          onPress={() =>
-            setFabOpen(false)
-          }
-        />
-      )}
-
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.fabContainer,
-          {
-            bottom:
-              Math.max(
-                insets.bottom,
-                10
-              ) + 78,
-          },
-        ]}
-      >
-        {fabOpen && (
-          <View
-            style={
-              styles.fabMenu
-            }
-          >
-            <Pressable
-              onPress={() =>
-                goToAddFood()
-              }
-              style={({
-                pressed,
-              }) => [
-                styles.fabAction,
-
-                pressed &&
-                  styles.fabActionPressed,
-              ]}
-            >
-              <View
-                style={
-                  styles.fabActionLabel
-                }
-              >
-                <Text
-                  style={
-                    styles.fabActionText
-                  }
-                >
-                  Add Food
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.fabActionIcon
-                }
-              >
-                <Ionicons
-                  name="restaurant-outline"
-                  size={20}
-                  color={
-                    colors.text
-                  }
-                />
-              </View>
-            </Pressable>
-
-            <Pressable
-              onPress={
-                goToStartWorkout
-              }
-              style={({
-                pressed,
-              }) => [
-                styles.fabAction,
-
-                pressed &&
-                  styles.fabActionPressed,
-              ]}
-            >
-              <View
-                style={
-                  styles.fabActionLabel
-                }
-              >
-                <Text
-                  style={
-                    styles.fabActionText
-                  }
-                >
-                  {activeWorkout
-                    ? 'Resume Workout'
-                    : 'Start Workout'}
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.fabActionIcon
-                }
-              >
-                <Ionicons
-                  name="barbell-outline"
-                  size={21}
-                  color={
-                    colors.text
-                  }
-                />
-              </View>
-            </Pressable>
-
-            <Pressable
-              onPress={
-                openWeightModal
-              }
-              style={({
-                pressed,
-              }) => [
-                styles.fabAction,
-
-                pressed &&
-                  styles.fabActionPressed,
-              ]}
-            >
-              <View
-                style={
-                  styles.fabActionLabel
-                }
-              >
-                <Text
-                  style={
-                    styles.fabActionText
-                  }
-                >
-                  Log Weight
-                </Text>
-              </View>
-
-              <View
-                style={
-                  styles.fabActionIcon
-                }
-              >
-                <Ionicons
-                  name="scale-outline"
-                  size={21}
-                  color={
-                    colors.text
-                  }
-                />
-              </View>
-            </Pressable>
-          </View>
-        )}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            fabOpen
-              ? 'Close quick actions'
-              : 'Open quick actions'
-          }
-          onPress={() =>
-            setFabOpen(
-              (current) =>
-                !current
-            )
-          }
-          style={({
-            pressed,
-          }) => [
-            styles.fabButton,
-
-            fabOpen &&
-              styles.fabButtonOpen,
-
-            pressed &&
-              styles.fabButtonPressed,
-          ]}
-        >
-          <Ionicons
-            name={
-              fabOpen
-                ? 'close'
-                : 'add'
-            }
-            size={30}
-            color={
-              colors.background
-            }
-          />
-        </Pressable>
-      </View>
-
       <Modal
         visible={
           weightModalVisible
@@ -1991,59 +1736,13 @@ function createStyles(colors: ThemeColors) {
     container: {
       paddingHorizontal:
         spacing.lg,
-      paddingBottom: 180,
+      paddingTop: spacing.md,
       gap: 10,
     },
 
     header: {
       marginBottom: 2,
       gap: 8,
-    },
-
-    brandRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 9,
-    },
-
-    brandMark: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      backgroundColor:
-        colors.surface,
-    },
-
-    brandMarkText: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-    },
-
-    brandCopy: {
-      flex: 1,
-      gap: 1,
-    },
-
-    brandName: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 2.2,
-    },
-
-    brandTagline: {
-      color:
-        colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1.05,
     },
 
     greetingBlock: {
@@ -2526,134 +2225,6 @@ function createStyles(colors: ThemeColors) {
         colors.textSecondary,
       fontSize:
         fontSize.body,
-    },
-
-    fabBackdrop: {
-      ...StyleSheet.absoluteFill,
-      backgroundColor:
-        'rgba(0, 0, 0, 0.22)',
-    },
-
-    fabContainer: {
-      position: 'absolute',
-      right: spacing.lg,
-      alignItems: 'flex-end',
-      gap: spacing.sm,
-    },
-
-    fabMenu: {
-      alignItems: 'flex-end',
-      gap: spacing.sm,
-      marginBottom:
-        spacing.xs,
-    },
-
-    fabAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'flex-end',
-      gap: spacing.sm,
-    },
-
-    fabActionPressed: {
-      opacity: 0.72,
-    },
-
-    fabActionLabel: {
-      minHeight: 42,
-      justifyContent:
-        'center',
-      paddingHorizontal:
-        spacing.md,
-      backgroundColor:
-        colors.surface,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-      borderRadius: 21,
-
-      shadowColor:
-        '#000000',
-      shadowOffset: {
-        width: 0,
-        height: 3,
-      },
-      shadowOpacity: 0.24,
-      shadowRadius: 8,
-
-      elevation: 8,
-    },
-
-    fabActionText: {
-      color: colors.text,
-      fontSize:
-        fontSize.small,
-      fontWeight: '700',
-    },
-
-    fabActionIcon: {
-      width: 46,
-      height: 46,
-      borderRadius: 23,
-      alignItems: 'center',
-      justifyContent:
-        'center',
-      backgroundColor:
-        colors.surface,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
-
-      shadowColor:
-        '#000000',
-      shadowOffset: {
-        width: 0,
-        height: 3,
-      },
-      shadowOpacity: 0.24,
-      shadowRadius: 8,
-
-      elevation: 8,
-    },
-
-    fabButton: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: 'center',
-      justifyContent:
-        'center',
-      backgroundColor:
-        colors.primary,
-
-      shadowColor:
-        '#000000',
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
-      shadowOpacity: 0.32,
-      shadowRadius: 10,
-
-      elevation: 12,
-    },
-
-    fabButtonOpen: {
-      transform: [
-        {
-          rotate: '0deg',
-        },
-      ],
-    },
-
-    fabButtonPressed: {
-      opacity: 0.82,
-      transform: [
-        {
-          scale: 0.96,
-        },
-      ],
     },
 
     modalOverlay: {
