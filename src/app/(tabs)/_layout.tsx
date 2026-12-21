@@ -3,25 +3,25 @@ import { Tabs, useRouter, type Href } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import TutorialPanel from '../../components/TutorialPanel';
 import { spacing } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
-import { useProgress } from '../../context/ProgressContext';
-import { useWorkout } from '../../context/WorkoutContext';
 import { useProfile } from '../../context/ProfileContext';
+import { useProgress } from '../../context/ProgressContext';
 import { TutorialProvider, useTutorial } from '../../context/TutorialContext';
-import TutorialPanel from '../../components/TutorialPanel';
+import { useWorkout } from '../../context/WorkoutContext';
 
 const TAB_ICONS = {
   index: { active: 'home', inactive: 'home-outline' },
