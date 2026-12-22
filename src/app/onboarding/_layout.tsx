@@ -1,8 +1,15 @@
 import { Stack } from 'expo-router';
-import { OnboardingDraftProvider } from '../../context/OnboardingDraftContext';
 import { useProfile } from '../../context/ProfileContext';
 
 export default function OnboardingLayout() {
-  const { session } = useProfile();
-  return <OnboardingDraftProvider key={session?.user.id ?? 'guest'}><Stack screenOptions={{ headerShown: false }} /></OnboardingDraftProvider>;
+  const { session, profile, ageBand } = useProfile();
+  const ready = ageBand === 'adult' && !!session && profile?.id === session.user.id && !profile?.onboardingCompleted;
+  return <Stack screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="index" />
+    <Stack.Protected guard={ready}>
+      <Stack.Screen name="goal" />
+      <Stack.Screen name="activity" />
+      <Stack.Screen name="targets" />
+    </Stack.Protected>
+  </Stack>;
 }

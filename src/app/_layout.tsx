@@ -10,6 +10,7 @@ import { RecipeProvider } from '../context/RecipeContext';
 import { RunProvider } from '../context/RunContext';
 import { WorkoutProvider } from '../context/WorkoutContext';
 import { supabase } from '../lib/supabase';
+import { OnboardingDraftProvider } from '../context/OnboardingDraftContext';
 import ReminderLifecycle from '../components/ReminderLifecycle';
 
 function AppNavigator() {
@@ -23,6 +24,7 @@ function AppNavigator() {
   const firstSegment: string | undefined = segments[0];
   const inAuth = firstSegment === 'auth';
   const inLegal = firstSegment === 'legal';
+  const inRecovery = firstSegment === 'reset-password';
   const secondSegment: string | undefined = segments[1];
   const inDelete = firstSegment === 'profile' && secondSegment === 'delete-account';
   const inEligibility = firstSegment === 'age-eligibility';
@@ -31,16 +33,17 @@ function AppNavigator() {
   const teen = signedIn && ageBand === 'teen';
   const adult = signedIn && ageBand === 'adult';
   const inOnboarding = firstSegment === 'onboarding';
+  const inOnboardingFirst = inOnboarding && (!secondSegment || secondSegment === 'index');
   const atRoot = !firstSegment || firstSegment === 'index';
   const onboardingComplete = adult && profileReady && !!profile?.onboardingCompleted;
   const needsSetup = adult && profileReady && !onboardingComplete;
 
   useEffect(() => {
-    if (!navigation?.key || loading || inLegal || (signedIn && inDelete)) return;
+    if (!navigation?.key || loading || inLegal || inRecovery || (signedIn && inDelete)) return;
     if (!signedIn) {
-      if (!inAuth) router.replace('/auth/login');
+      if (!inAuth) router.replace('/auth');
     } else if (needsAge) {
-      if (!inEligibility) router.replace('/age-eligibility' as Href);
+      if (!inOnboardingFirst) router.replace('/onboarding');
     } else if (teen) {
       if (inAuth || inOnboarding || inEligibility || atRoot || firstSegment === '(tabs)') router.replace('/teen' as Href);
     } else if (needsSetup) {
@@ -48,13 +51,14 @@ function AppNavigator() {
     } else if (onboardingComplete && (inAuth || inOnboarding || inEligibility || inTeen || atRoot)) {
       router.replace('/(tabs)');
     }
-  }, [navigation?.key, loading, signedIn, needsSetup, onboardingComplete, inAuth, inOnboarding, inLegal, inDelete, atRoot, router, needsAge, teen, inEligibility, inTeen, firstSegment]);
+  }, [navigation?.key, loading, signedIn, needsSetup, onboardingComplete, inAuth, inOnboarding, inOnboardingFirst, inLegal, inRecovery, inDelete, atRoot, router, needsAge, teen, inEligibility, inTeen, firstSegment]);
 
   const failed = signedIn && !loading && (ageBand === null || (adult && !profileReady));
-  const changingRoute = !inLegal && !(signedIn && inDelete) && (!signedIn ? !inAuth : needsAge ? !inEligibility : teen ? (inAuth || inOnboarding || inEligibility || atRoot || firstSegment === '(tabs)') : needsSetup ? !inOnboarding : onboardingComplete && (inAuth || inOnboarding || inEligibility || inTeen || atRoot));
+  const changingRoute = !inLegal && !inRecovery && !(signedIn && inDelete) && (!signedIn ? !inAuth : needsAge ? !inOnboardingFirst : teen ? (inAuth || inOnboarding || inEligibility || atRoot || firstSegment === '(tabs)') : needsSetup ? !inOnboarding : onboardingComplete && (inAuth || inOnboarding || inEligibility || inTeen || atRoot));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <OnboardingDraftProvider key={(session?.user.id ?? 'guest') + ':' + (onboardingComplete || teen ? 'complete' : 'setup')}>
       <RecipeProvider key={(session?.user.id ?? 'guest') + ':' + (ageBand ?? 'checking')}>
         <FoodProvider>
           <WorkoutProvider>
@@ -62,6 +66,7 @@ function AppNavigator() {
               <ProgressProvider>
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="index" />
+                  <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
                   <Stack.Screen name="legal/privacy" />
                   <Stack.Screen name="legal/terms" />
                   <Stack.Protected guard={!signedIn || loading}>
@@ -76,7 +81,7 @@ function AppNavigator() {
                   <Stack.Protected guard={teen}>
                     <Stack.Screen name="teen" />
                   </Stack.Protected>
-                  <Stack.Protected guard={needsSetup}>
+                  <Stack.Protected guard={needsAge || needsSetup || (adult && !profileReady)}>
                     <Stack.Screen name="onboarding" />
                   </Stack.Protected>
                   <Stack.Protected guard={onboardingComplete}>
@@ -106,11 +111,12 @@ function AppNavigator() {
           </WorkoutProvider>
         </FoodProvider>
       </RecipeProvider>
-      <ReminderLifecycle userId={(onboardingComplete || teen) ? session?.user.id ?? null : null} authLoading={loading} routeReady={!!navigation?.key && (onboardingComplete || teen) && !changingRoute && !inDelete} />
-      {!inLegal && !(signedIn && inDelete) && (loading || failed || changingRoute) && (
+      </OnboardingDraftProvider>
+      <ReminderLifecycle userId={(onboardingComplete || teen) ? session?.user.id ?? null : null} authLoading={loading} routeReady={!!navigation?.key && (onboardingComplete || teen) && !changingRoute && !inDelete && !inRecovery} />
+      {!inLegal && !inRecovery && !(signedIn && inDelete) && (loading || failed || changingRoute) && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }]} accessibilityViewIsModal>
           {failed ? <>
-            <Text style={{ color: colors.text, textAlign: 'center' }}>We couldn’t load your profile.</Text>
+            <Text style={{ color: colors.text, textAlign: 'center' }}>We could not load your profile.</Text>
             <Pressable onPress={() => void refreshProfile()}><Text style={{ color: colors.primary, fontWeight: '700' }}>Try again</Text></Pressable>
             <Pressable onPress={() => router.push('/profile/delete-account' as import('expo-router').Href)}><Text style={{ color: colors.danger }}>Delete account</Text></Pressable>
             <Pressable onPress={() => void supabase.auth.signOut()}><Text style={{ color: colors.textSecondary }}>Sign out</Text></Pressable>

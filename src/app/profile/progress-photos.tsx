@@ -4,9 +4,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import DateTimeField from '../../components/DateTimeField';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
 import type { ThemeColors } from '../../constants/theme';
@@ -103,7 +104,7 @@ function ProgressPhotosGallery({ userId }: { userId: string }) {
 
   async function upload() {
     if (!asset || mutation.current) return;
-    if (!validPhotoDate(date)) { setError('Enter a valid date in YYYY-MM-DD format, no later than today.'); return; }
+    if (!validPhotoDate(date)) { setError('Choose a valid photo date, no later than today.'); return; }
     mutation.current = true;
     setBusy('upload');
     setError('');
@@ -194,7 +195,7 @@ function ProgressPhotosGallery({ userId }: { userId: string }) {
           <View style={styles.card}>
             <Image source={{ uri: asset.uri }} cachePolicy="none" contentFit="contain" style={styles.preview} accessibilityLabel="Selected photo preview" />
             <Text style={styles.label}>Photo date</Text>
-            <TextInput value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary} accessibilityLabel="Photo date YYYY-MM-DD" editable={!busy} autoCorrect={false} style={styles.input} />
+            <DateTimeField mode="date" label="Photo date" value={date} onChange={setDate} maximumDate={localPhotoDate()} disabled={!!busy} />
             <View style={styles.row}>
               <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => setAsset(null)} style={[styles.secondary, styles.flex]}><Text style={styles.secondaryText}>Cancel</Text></Pressable>
               <Pressable accessibilityRole="button" disabled={!!busy} onPress={() => void upload()} style={[styles.primary, styles.flex, !!busy && styles.inactive]}>
@@ -276,7 +277,6 @@ function createStyles(colors: ThemeColors) {
     modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.55)', padding: 24 },
     confirmCard: { width: '100%', maxWidth: 400 },
     preview: { height: 240, width: '100%', borderRadius: 10, backgroundColor: colors.background },
-    input: { backgroundColor: colors.background, color: colors.text, borderWidth: 1, borderColor: colors.border, padding: 12, borderRadius: 10, fontSize: 16 },
     label: { fontSize: 13, color: colors.text, fontWeight: '700' },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
     sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },

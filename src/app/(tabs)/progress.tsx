@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import AppCard from '../../components/AppCard';
+import DateTimeField from '../../components/DateTimeField';
 import AchievementCard from '../../components/AchievementCard';
 
 import WeightTrendChart from '../../components/WeightTrendChart';
@@ -1393,7 +1394,7 @@ export function ProgressScreen() {
 
         'Invalid Date',
 
-        'Enter the date as YYYY-MM-DD.'
+        'Choose a valid date.'
 
       );
 
@@ -1568,7 +1569,7 @@ export function ProgressScreen() {
 
         'Invalid Date',
 
-        'Enter the date as YYYY-MM-DD.'
+        'Choose a valid date.'
 
       );
 
@@ -3426,37 +3427,9 @@ export function ProgressScreen() {
 
 
 
-          <TextInput
-
-            value={weightDate}
-
-            onChangeText={
-
-              setWeightDate
-
-            }
-
-            placeholder="YYYY-MM-DD"
-
-            placeholderTextColor={
-
-              colors.textSecondary
-
-            }
-
-            autoCapitalize="none"
-
-            autoCorrect={false}
-
-            maxLength={10}
-
-            style={
-
-              styles.dateInput
-
-            }
-
-          />
+          <DateTimeField mode="date" label="Weight entry date"
+            value={weightDate} onChange={setWeightDate} maximumDate={today}
+            disabled={saving} height={48} />
 
 
 
@@ -3470,9 +3443,7 @@ export function ProgressScreen() {
 
           >
 
-            Use YYYY-MM-DD. Defaults
-
-            to today.
+            Defaults to today.
 
           </Text>
 
@@ -3762,49 +3733,9 @@ export function ProgressScreen() {
 
 
 
-                        <TextInput
-
-                          value={
-
-                            editDate
-
-                          }
-
-                          onChangeText={
-
-                            setEditDate
-
-                          }
-
-                          placeholder="YYYY-MM-DD"
-
-                          placeholderTextColor={
-
-                            colors.textSecondary
-
-                          }
-
-                          autoCapitalize="none"
-
-                          autoCorrect={
-
-                            false
-
-                          }
-
-                          maxLength={
-
-                            10
-
-                          }
-
-                          style={
-
-                            styles.editDateInput
-
-                          }
-
-                        />
+                        <DateTimeField mode="date" label="Edit weight entry date"
+                          value={editDate} onChange={setEditDate} maximumDate={today}
+                          disabled={updating} height={44} />
 
                       </View>
 
@@ -4962,37 +4893,6 @@ function createStyles(colors: ThemeColors) {
 
 
 
-    dateInput: {
-
-      width: '100%',
-
-      height: 48,
-
-      backgroundColor:
-
-        colors.surfaceSecondary,
-
-      borderColor:
-
-        colors.border,
-
-      borderWidth: 1,
-
-      borderRadius:
-
-        borderRadius.md,
-
-      color: colors.text,
-
-      fontSize:
-
-        fontSize.body,
-
-      paddingHorizontal:
-
-        spacing.md,
-
-    },
 
 
 
@@ -5226,37 +5126,6 @@ function createStyles(colors: ThemeColors) {
 
 
 
-    editDateInput: {
-
-      width: '100%',
-
-      height: 44,
-
-      backgroundColor:
-
-        colors.surfaceSecondary,
-
-      borderColor:
-
-        colors.border,
-
-      borderWidth: 1,
-
-      borderRadius:
-
-        borderRadius.md,
-
-      color: colors.text,
-
-      fontSize:
-
-        fontSize.body,
-
-      paddingHorizontal:
-
-        spacing.md,
-
-    },
 
 
 

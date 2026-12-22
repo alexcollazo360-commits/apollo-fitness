@@ -5,6 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../components/AppCard';
+import DateTimeField from '../components/DateTimeField';
 import { useAppearance } from '../context/AppearanceContext';
 import { useProfile } from '../context/ProfileContext';
 import { useWorkout } from '../context/WorkoutContext';
@@ -142,10 +143,10 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
             </View>
             <Text style={[styles.label, text]}>Title</Text>
             <TextInput accessibilityLabel="Plan title" placeholder={mealKind(draft.kind) ? 'e.g. Chicken and rice' : 'e.g. Upper body'} placeholderTextColor={colors.textSecondary} style={fieldStyle} value={draft.title} onChangeText={title => patchDraft({ title })} maxLength={100} editable={!busy} />
-            <Text style={[styles.label, text]}>Start date (YYYY-MM-DD)</Text>
-            <TextInput accessibilityLabel="Start date" placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary} autoCapitalize="none" style={fieldStyle} value={draft.startDate} maxLength={10} onChangeText={startDate => patchDraft({ startDate })} editable={!busy} />
-            <Text style={[styles.label, text]}>Time (24-hour HH:MM)</Text>
-            <TextInput accessibilityLabel="Local time" placeholder="08:00" placeholderTextColor={colors.textSecondary} style={fieldStyle} value={draft.localTime} maxLength={5} onChangeText={localTime => patchDraft({ localTime })} editable={!busy} />
+            <Text style={[styles.label, text]}>Start date</Text>
+            <DateTimeField mode="date" label="Start date" value={draft.startDate} onChange={startDate => patchDraft({ startDate })} minimumDate={editingId ? "1900-01-01" : today} maximumDate="9999-12-31" disabled={busy} height={44} />
+            <Text style={[styles.label, text]}>Time</Text>
+            <DateTimeField mode="time" label="Local time" value={draft.localTime} onChange={localTime => patchDraft({ localTime })} disabled={busy} height={44} />
             <Text style={muted}>Times use your device's local time zone.</Text>
             <Text style={[styles.label, text]}>Repeat</Text>
             <View style={styles.chips}>
@@ -158,7 +159,7 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
             </View>
             {draft.repeatRule !== 'none' && <>
               <Text style={[styles.label, text]}>End date (optional)</Text>
-              <TextInput accessibilityLabel="End date" placeholder="YYYY-MM-DD" placeholderTextColor={colors.textSecondary} style={fieldStyle} value={draft.endDate ?? ''} maxLength={10} onChangeText={endDate => patchDraft({ endDate: endDate || null })} editable={!busy} />
+              <DateTimeField mode="date" label="End date" value={draft.endDate ?? ''} onChange={endDate => patchDraft({ endDate: endDate || null })} minimumDate={draft.startDate || "1900-01-01"} maximumDate="9999-12-31" clearable placeholder="No end date" disabled={busy} height={44} />
               <Text style={muted}>{draft.repeatRule === 'weekly' ? 'Repeats on the start date’s weekday.' : 'Repeats every day.'} Leave the end date blank to keep repeating.</Text>
             </>}
             <Text style={[styles.label, text]}>Notes (optional)</Text>
