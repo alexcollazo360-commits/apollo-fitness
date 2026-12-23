@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs, useRouter, type Href } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -45,7 +46,7 @@ function ApolloTabBar({
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { colors, resolvedAppearance } = useAppearance();
-  const { step, advance } = useTutorial();
+  const { advance, registerTarget, setSuspended } = useTutorial();
 
   const [quickActionsVisible, setQuickActionsVisible] =
     useState(false);
@@ -56,6 +57,17 @@ function ApolloTabBar({
   const [weight, setWeight] = useState('');
   const [savingWeight, setSavingWeight] = useState(false);
   const [weightError, setWeightError] = useState('');
+
+  // The native quick-actions/weight sheet should remain unobstructed by the tour.
+  useEffect(() => {
+    setSuspended(quickActionsVisible || weightVisible);
+    return () => setSuspended(false);
+  }, [quickActionsVisible, weightVisible, setSuspended]);
+
+  const openQuickActions = () => {
+    setQuickActionsVisible(true);
+    advance('add');
+  };
 
   async function saveWeight() {
     if (savingWeight) return;
@@ -128,7 +140,6 @@ function ApolloTabBar({
     const isFocused = state.index === index;
     const icons = TAB_ICONS[routeName];
     const tutorialTarget = routeName === 'index' ? 'home' : routeName;
-    const highlighted = step === tutorialTarget;
 
     const label =
       typeof options.title === 'string'
@@ -161,6 +172,8 @@ function ApolloTabBar({
     return (
       <Pressable
         key={route.key}
+        ref={(node) => { registerTarget(tutorialTarget, node, onPress); }}
+        collapsable={false}
         accessibilityRole="button"
         accessibilityState={{ selected: isFocused }}
         accessibilityLabel={
@@ -169,8 +182,7 @@ function ApolloTabBar({
         testID={options.tabBarButtonTestID}
         onPress={onPress}
         onLongPress={onLongPress}
-        style={[styles.tabItem, highlighted && { borderWidth: 2, borderColor: colors.primary }]}
-        accessibilityHint={highlighted ? 'Opens the next step of the app tutorial' : undefined}
+        style={styles.tabItem}
       >
         <Ionicons
           name={isFocused ? icons.active : icons.inactive}
@@ -221,13 +233,14 @@ function ApolloTabBar({
               accessibilityState={{
                 expanded: quickActionsVisible,
               }}
-              onPress={() => { setQuickActionsVisible(true); advance('add'); }}
+              ref={(node) => { registerTarget('add', node, openQuickActions); }}
+              collapsable={false}
+              onPress={openQuickActions}
               style={({ pressed }) => [
                 styles.addButton,
                 {
                   backgroundColor: colors.primary,
                   opacity: pressed ? 0.8 : 1,
-                  ...(step === 'add' ? { borderWidth: 3, borderColor: colors.text } : {}),
                 },
               ]}
             >
@@ -380,41 +393,44 @@ export default function TabsLayout() {
 function TabsContent() {
   const insets = useSafeAreaInsets();
   const { colors } = useAppearance();
+  const { step, suspended } = useTutorial();
+  const tourVisible = !!step && !suspended;
 
   return (
     <View style={[styles.layout, { backgroundColor: colors.background }]}>
+      <View
+        style={styles.layout}
+        accessibilityElementsHidden={tourVisible}
+        importantForAccessibility={tourVisible ? 'no-hide-descendants' : 'auto'}
+      >
       <View
         style={[
           styles.appHeader,
           {
             paddingTop: insets.top + spacing.sm,
-            paddingLeft: insets.left + spacing.lg,
-            paddingRight: insets.right + spacing.lg,
+            paddingHorizontal: Math.max(insets.left, insets.right) + spacing.md,
             backgroundColor: colors.background,
             borderBottomColor: colors.border,
           },
         ]}
       >
-        <View
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.brandMark,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.brandMarkText, { color: colors.text }]}>AU</Text>
-        </View>
-        <View style={styles.brandCopy}>
-          <Text style={[styles.brandName, { color: colors.text }]}>APOLLO ULTRA</Text>
-          <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
-            TRACK TODAY. BUILD TOMORROW.
+        <View style={styles.brandLockup}>
+          <Image
+            source={require('../../../assets/images/apollo-ultra-header.png')}
+            style={styles.brandMark}
+            resizeMode="contain"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          />
+          <Text style={[styles.brandName, { color: colors.text }]}>
+            APOLLO ULTRA
           </Text>
         </View>
+        <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
+          TRACK TODAY. BUILD TOMORROW.
+        </Text>
       </View>
-
-      <TutorialPanel />
 
       <Tabs
         tabBar={(props) => <ApolloTabBar {...props} />}
@@ -454,6 +470,8 @@ function TabsContent() {
           options={{ title: 'Profile' }}
         />
       </Tabs>
+      </View>
+      <TutorialPanel />
     </View>
   );
 }
@@ -463,38 +481,36 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   appHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 4,
     paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  brandLockup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    maxWidth: '100%',
   },
   brandMark: {
     width: 32,
     height: 32,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandMarkText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  brandCopy: {
-    flex: 1,
-    gap: 1,
+    borderRadius: 7,
   },
   brandName: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 2.2,
+    letterSpacing: 2,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   brandTagline: {
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 1.05,
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 0.75,
+    textAlign: 'center',
   },
 
   tabBarLayer: {

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { View } from 'react-native';
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 export const TUTORIAL_STEPS = [
@@ -6,11 +7,18 @@ export const TUTORIAL_STEPS = [
 ] as const;
 export type TutorialStep = (typeof TUTORIAL_STEPS)[number];
 
+type TutorialTarget = { node: View; activate: () => void };
+
 type TutorialContextValue = {
   step: TutorialStep | null;
   start: () => void;
   advance: (expected: TutorialStep) => void;
   dismiss: () => void;
+  back: () => void;
+  suspended: boolean;
+  setSuspended: (value: boolean) => void;
+  registerTarget: (step: TutorialStep, node: View | null, activate: () => void) => void;
+  getTarget: (step: TutorialStep) => TutorialTarget | undefined;
 };
 
 const TutorialContext = createContext<TutorialContextValue | undefined>(undefined);
@@ -30,6 +38,13 @@ export async function queueTutorial(userId: string) {
 export function TutorialProvider({ userId, children }: PropsWithChildren<{ userId: string }>) {
   const [step, setStep] = useState<TutorialStep | null>(null);
   const revision = useRef(0);
+  const [suspended, setSuspended] = useState(false);
+  const targets = useRef(new Map<TutorialStep, TutorialTarget>());
+  const registerTarget = useCallback((key: TutorialStep, node: View | null, activate: () => void) => {
+    if (node) targets.current.set(key, { node, activate });
+    else targets.current.delete(key);
+  }, []);
+  const getTarget = useCallback((key: TutorialStep) => targets.current.get(key), []);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +74,10 @@ export function TutorialProvider({ userId, children }: PropsWithChildren<{ userI
     });
   }, []);
 
+  const back = useCallback(() => {
+    setStep((current) => current ? TUTORIAL_STEPS[Math.max(0, TUTORIAL_STEPS.indexOf(current) - 1)] : null);
+  }, []);
+
   const dismiss = useCallback(() => {
     revision.current += 1;
     setStep(null);
@@ -69,7 +88,7 @@ export function TutorialProvider({ userId, children }: PropsWithChildren<{ userI
   }, [userId]);
 
   return (
-    <TutorialContext.Provider value={{ step, start, advance, dismiss }}>
+    <TutorialContext.Provider value={{ step, start, advance, dismiss, back, suspended, setSuspended, registerTarget, getTarget }}>
       {children}
     </TutorialContext.Provider>
   );

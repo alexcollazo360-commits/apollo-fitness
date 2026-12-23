@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../components/AppCard';
 import DateTimeField from '../components/DateTimeField';
+import PlannedMealItems from '../components/PlannedMealItems';
 import { useAppearance } from '../context/AppearanceContext';
 import { useProfile } from '../context/ProfileContext';
 import { useWorkout } from '../context/WorkoutContext';
 import { usePlans } from '../hooks/usePlans';
-import { addPlanDays, formatPlanDate, formatPlanTime, localPlanDate, mealKind, mondayOf, occurrencesForDays, PLAN_KINDS, planKindLabel, REPEAT_RULES, validatePlan, type PlanDraft, type PlanKind, type ScheduledPlan } from '../lib/planner';
+import { addPlanDays, formatPlanDate, formatPlanTime, localPlanDate, mealKind, mealItemCalories, mondayOf, occurrencesForDays, plannedNutritionForDate, PLAN_KINDS, planKindLabel, REPEAT_RULES, validatePlan, type PlanDraft, type PlanKind, type ScheduledPlan } from '../lib/planner';
 import { deletePlan, savePlan } from '../lib/plannerStore';
 import { syncPlanReminders } from '../lib/reminders';
 
@@ -28,10 +29,14 @@ export default function PlannerScreen() {
 
 function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string; initialDate: string; initialFilter: Filter }) {
   const router = useRouter();
-  const { ageBand } = useProfile();
+  const { ageBand, profile } = useProfile();
+  const adult = ageBand === 'adult';
+  const calorieTarget = adult && profile && profile.id === userId && Number.isFinite(profile.dailyCalorieTarget) && profile.dailyCalorieTarget > 0 ? profile.dailyCalorieTarget : null;
   const { colors } = useAppearance();
   const insets = useSafeAreaInsets();
-  const { activeWorkout } = useWorkout();
+  const { activeWorkout, workoutTemplates, templatesLoading, loading: workoutLoading,
+    startWorkoutFromTemplate, loadWorkoutTemplates, clearActiveWorkout } = useWorkout();
+  const ongoingWorkout = !!activeWorkout && !activeWorkout.completedAt;
   const { plans, loading, error, refresh } = usePlans(userId);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [filter, setFilter] = useState<Filter>(initialFilter);
@@ -50,6 +55,9 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
   const visiblePlans = plans.filter(plan => filter === 'all' || (filter === 'meal' ? mealKind(plan.kind) : !mealKind(plan.kind)));
   const occurrences = occurrencesForDays(visiblePlans, weekStart, 7);
   const selected = occurrences.filter(item => item.date === selectedDate);
+  const dailyNutrition = adult && !loading && !error ? plannedNutritionForDate(plans, selectedDate) : null;
+  const draftNutrition = adult && draft && mealKind(draft.kind) && !loading && !error && /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate)
+    ? plannedNutritionForDate(plans, draft.startDate, editingId) : null;
 
   function selectDate(date: string) {
     if (draft || deleteTarget || busy) return;
@@ -58,23 +66,59 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
     setMessage('');
   }
   function openEditor(plan?: ScheduledPlan) {
-    if (busy) return;
+    if (busy || lock.current || draft || deleteTarget) return;
     setFailure(''); setMessage(''); setDeleteTarget(null);
     if (plan) {
       setEditingId(plan.id); setDraft({ ...plan });
     } else {
       const kind: PlanKind = filter === 'meal' ? 'Breakfast' : 'strength';
       setEditingId(undefined);
-      setDraft({ kind, title: '', notes: '', startDate: selectedDate < today ? today : selectedDate, localTime: '08:00', repeatRule: 'none', endDate: null });
+      setDraft({ kind, title: '', notes: '', startDate: selectedDate < today ? today : selectedDate, localTime: '08:00', repeatRule: 'none', endDate: null, mealItems: [], workoutTemplateId: null });
     }
-    scroll.current?.scrollTo({ y: 0, animated: true });
+    scroll.current?.scrollTo({ y: 0, animated: false });
   }
+
+  // The editor and delete prompt are local planner states, not stack routes.
+  const editorOpen = draft !== null || deleteTarget !== null;
+  const closeEditor = useCallback(() => {
+    if (lock.current) return;
+    Keyboard.dismiss();
+    setDraft(null);
+    setEditingId(undefined);
+    setDeleteTarget(null);
+    setFailure('');
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  function handleBack() {
+    if (busy || lock.current) return;
+    if (editorOpen) {
+      closeEditor();
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace(ageBand === 'teen' ? '/teen' as Href : '/(tabs)');
+  }
+
+  // Android system back should cancel the local editor before popping its route.
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (busy || lock.current) return true;
+      if (!editorOpen) return false;
+      closeEditor();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [busy, editorOpen, closeEditor]));
+
   function patchDraft(change: Partial<PlanDraft>) {
     setDraft(previous => previous ? { ...previous, ...change } : null);
     setFailure('');
   }
   async function submit() {
     if (!draft || lock.current) return;
+    if (!adult && draft.mealItems?.length) { setFailure('Food nutrition planning is not available for this account.'); return; }
     const validation = validatePlan(draft);
     if (validation) { setFailure(validation); return; }
     if (!editingId && draft.startDate < today) { setFailure('Choose today or a future start date.'); return; }
@@ -103,27 +147,66 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
     } catch { setFailure('Unable to delete the plan. Please try again.'); }
     finally { lock.current = false; setBusy(false); }
   }
-  function openActivity(kind: PlanKind) {
-    if (mealKind(kind)) router.push({ pathname: ageBand === 'teen' ? '/meal-journal' : '/food/add', params: { meal: kind } } as Href);
-    else if (kind === 'strength') router.push(activeWorkout ? '/workout/strength' : '/workout/start');
-    else router.push((kind === 'run' ? '/workout/run' : '/workout/cycling') as Href);
+  async function openActivity(plan: ScheduledPlan) {
+    if (busy || lock.current) return;
+    const kind = plan.kind;
+    if (mealKind(kind)) {
+      router.push({ pathname: ageBand === 'teen' ? '/meal-journal' : '/food/add', params: { meal: kind } } as Href);
+      return;
+    }
+    if (kind !== 'strength') {
+      router.push((kind === 'run' ? '/workout/run' : '/workout/cycling') as Href);
+      return;
+    }
+    if (workoutLoading) return;
+    if (ongoingWorkout) {
+      router.push('/workout/strength');
+      return;
+    }
+    if (!plan.workoutTemplateId) {
+      if (activeWorkout?.completedAt) clearActiveWorkout();
+      router.push('/workout/start');
+      return;
+    }
+    lock.current = true; setBusy(true); setFailure(''); setMessage('');
+    try {
+      const started = await startWorkoutFromTemplate(plan.workoutTemplateId);
+      if (started) router.push('/workout/strength');
+      else {
+        setFailure('Could not start the scheduled template. If another workout is active, resume it; otherwise check your connection or edit the plan.');
+        await refresh();
+      }
+    } catch {
+      setFailure('Could not start the scheduled template. Please try again.');
+    } finally {
+      lock.current = false; setBusy(false);
+    }
   }
   const fieldStyle = [styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }];
   const buttonStyle = [styles.button, { borderColor: colors.border }];
   const muted = { color: colors.textSecondary };
   const text = { color: colors.text };
-  const disabled = !!draft || !!deleteTarget || busy;
+  // Reading existing plans is independent of creating a new plan.
+  const canAdd = !editorOpen && !busy;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Stack.Screen options={{ gestureEnabled: !editorOpen && !busy }} />
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => { if (router.canGoBack()) router.back(); else router.replace(ageBand === 'teen' ? '/teen' as Href : '/(tabs)'); }} disabled={busy} hitSlop={10}>
+        <Pressable accessibilityRole="button" accessibilityLabel={editorOpen ? 'Back to planner' : 'Back'}
+          accessibilityState={{ disabled: busy }} onPress={handleBack} disabled={busy}
+          style={({ pressed }) => [styles.headerAction, { opacity: busy ? 0.4 : pressed ? 0.65 : 1 }]}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
         <Text accessibilityRole="header" style={[styles.heading, text]}>Planner</Text>
-        <Pressable accessibilityRole="button" disabled={disabled || loading || error} onPress={() => openEditor()} style={{ opacity: disabled || loading || error ? 0.4 : 1 }}>
-          <Ionicons name="add-circle-outline" size={29} color={colors.primary} accessibilityLabel="Add plan" />
-        </Pressable>
+        {editorOpen ? <View style={styles.headerAction} /> : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Add plan"
+            accessibilityState={{ disabled: !canAdd }} disabled={!canAdd}
+            onPress={() => openEditor()}
+            style={({ pressed }) => [styles.headerAction, { opacity: !canAdd ? 0.4 : pressed ? 0.65 : 1 }]}>
+            <Ionicons name="add-circle-outline" size={29} color={colors.primary} />
+          </Pressable>
+        )}
       </View>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 30 }}>
         {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.primary, fontWeight: '700' }}>{message}</Text> : null}
@@ -135,14 +218,51 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
             <Text style={[styles.label, text]}>Activity</Text>
             <View style={styles.chips}>
               {PLAN_KINDS.map(kind => (
-                <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: draft.kind === kind }} disabled={busy} onPress={() => patchDraft({ kind })}
+                <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: draft.kind === kind }} disabled={busy} onPress={() => patchDraft({ kind, ...(!mealKind(kind) ? { mealItems: [] } : {}), ...(kind !== 'strength' ? { workoutTemplateId: null } : {}) })}
                   style={[styles.chip, { borderColor: draft.kind === kind ? colors.primary : colors.border, backgroundColor: draft.kind === kind ? colors.surfaceSecondary : colors.surface }]}>
                   <Text style={{ color: draft.kind === kind ? colors.primary : colors.text, fontWeight: '600' }}>{planKindLabel(kind)}</Text>
                 </Pressable>
               ))}
             </View>
+            {draft.kind === 'strength' && (
+              <View style={{ gap: 8 }}>
+                <Text style={[styles.label, text]}>Workout template (optional)</Text>
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: !draft.workoutTemplateId }} disabled={busy}
+                  onPress={() => patchDraft({ workoutTemplateId: null })}
+                  style={[buttonStyle, { borderColor: !draft.workoutTemplateId ? colors.primary : colors.border }]}>
+                  <Text style={{ color: !draft.workoutTemplateId ? colors.primary : colors.text, fontWeight: '700' }}>No template</Text>
+                </Pressable>
+                {templatesLoading ? <ActivityIndicator color={colors.primary} /> : workoutTemplates.length === 0 ? (
+                  <Text style={muted}>No saved workout templates. You can still schedule a strength workout.</Text>
+                ) : workoutTemplates.map(template => (
+                  <Pressable key={template.id} accessibilityRole="button" accessibilityState={{ selected: draft.workoutTemplateId === template.id }}
+                    disabled={busy} onPress={() => {
+                      const previous = workoutTemplates.find(item => item.id === draft.workoutTemplateId);
+                      const autoTitle = !draft.title.trim() || draft.title === previous?.name.slice(0, 100);
+                      patchDraft({ workoutTemplateId: template.id, ...(autoTitle ? { title: template.name.slice(0, 100) } : {}) });
+                    }}
+                    style={[styles.templateChoice, { borderColor: draft.workoutTemplateId === template.id ? colors.primary : colors.border, backgroundColor: colors.surfaceSecondary }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.title, text]}>{template.name}</Text>
+                      <Text style={muted}>{template.exercises.length} exercises · {template.exercises.reduce((sum, exercise) => sum + exercise.setCount, 0)} sets</Text>
+                    </View>
+                    <Ionicons name={draft.workoutTemplateId === template.id ? 'checkmark-circle' : 'ellipse-outline'} size={23} color={draft.workoutTemplateId === template.id ? colors.primary : colors.textSecondary} />
+                  </Pressable>
+                ))}
+                {!templatesLoading && draft.workoutTemplateId && !workoutTemplates.some(template => template.id === draft.workoutTemplateId) && (
+                  <Text style={muted}>Linked template not shown. Refresh templates, choose another, or clear the selection.</Text>
+                )}
+                <Pressable accessibilityRole="button" disabled={busy || templatesLoading} onPress={() => void loadWorkoutTemplates()} style={styles.addAction}>
+                  <Text style={{ color: colors.primary, fontWeight: '700' }}>Refresh templates</Text>
+                </Pressable>
+              </View>
+            )}
             <Text style={[styles.label, text]}>Title</Text>
             <TextInput accessibilityLabel="Plan title" placeholder={mealKind(draft.kind) ? 'e.g. Chicken and rice' : 'e.g. Upper body'} placeholderTextColor={colors.textSecondary} style={fieldStyle} value={draft.title} onChangeText={title => patchDraft({ title })} maxLength={100} editable={!busy} />
+            {adult && mealKind(draft.kind) && (
+              <PlannedMealItems items={draft.mealItems ?? []} disabled={busy}
+                onChange={items => patchDraft({ mealItems: items, ...(!draft.title.trim() && items.length ? { title: items[0].name.slice(0, 100) } : {}) })} />
+            )}
             <Text style={[styles.label, text]}>Start date</Text>
             <DateTimeField mode="date" label="Start date" value={draft.startDate} onChange={startDate => patchDraft({ startDate })} minimumDate={editingId ? "1900-01-01" : today} maximumDate="9999-12-31" disabled={busy} height={44} />
             <Text style={[styles.label, text]}>Time</Text>
@@ -162,10 +282,15 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
               <DateTimeField mode="date" label="End date" value={draft.endDate ?? ''} onChange={endDate => patchDraft({ endDate: endDate || null })} minimumDate={draft.startDate || "1900-01-01"} maximumDate="9999-12-31" clearable placeholder="No end date" disabled={busy} height={44} />
               <Text style={muted}>{draft.repeatRule === 'weekly' ? 'Repeats on the start date’s weekday.' : 'Repeats every day.'} Leave the end date blank to keep repeating.</Text>
             </>}
+            {adult && draftNutrition && mealKind(draft.kind) && (
+              <NutritionSummary label="Projected plan on start date"
+                calories={draftNutrition.calories + mealItemCalories(draft.mealItems ?? [])}
+                unestimated={draftNutrition.unestimated + (draft.mealItems?.length ? 0 : 1)} target={calorieTarget} />
+            )}
             <Text style={[styles.label, text]}>Notes (optional)</Text>
             <TextInput accessibilityLabel="Notes" placeholder="Details or preparation" placeholderTextColor={colors.textSecondary} multiline style={[fieldStyle, { minHeight: 85, textAlignVertical: 'top' }]} value={draft.notes} maxLength={500} onChangeText={notes => patchDraft({ notes })} editable={!busy} />
             <View style={styles.row}>
-              <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setDraft(null); setFailure(''); }} style={[buttonStyle, { flex: 1 }]}>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={closeEditor} style={[buttonStyle, { flex: 1 }]}>
                 <Text style={[styles.label, text]}>Cancel</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => void submit()} style={[buttonStyle, { flex: 1, borderColor: colors.primary, backgroundColor: colors.surfaceSecondary }]}>
@@ -178,7 +303,7 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
             <Text style={[styles.title, text]}>Delete {deleteTarget.title}?</Text>
             <Text style={muted}>{deleteTarget.repeatRule !== 'none' ? 'This deletes the entire repeating series.' : 'This removes the scheduled item.'} Completed logs are not affected.</Text>
             <View style={styles.row}>
-              <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setDeleteTarget(null); setFailure(''); }} style={[buttonStyle, { flex: 1 }]}><Text style={[styles.label, text]}>Cancel</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={busy} onPress={closeEditor} style={[buttonStyle, { flex: 1 }]}><Text style={[styles.label, text]}>Cancel</Text></Pressable>
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => void confirmDelete()} style={[buttonStyle, { flex: 1, borderColor: colors.danger }]}>{busy ? <ActivityIndicator color={colors.danger} /> : <Text style={[styles.label, { color: colors.danger }]}>Delete</Text>}</Pressable>
             </View>
           </AppCard>
@@ -215,10 +340,19 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
             </View>
             <View style={[styles.row, { justifyContent: 'space-between' }]}>
               <Text style={[styles.title, text]}>{formatPlanDate(selectedDate, { weekday: 'long', month: 'short', day: 'numeric' })}</Text>
-              <Pressable accessibilityRole="button" disabled={loading || error} onPress={() => openEditor()}><Text style={{ color: colors.primary, fontWeight: '700', opacity: loading || error ? 0.4 : 1 }}>+ Add plan</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add plan" accessibilityState={{ disabled: !canAdd }}
+                disabled={!canAdd} onPress={() => openEditor()} style={styles.addAction}>
+                <Text style={{ color: colors.primary, fontWeight: '700', opacity: canAdd ? 1 : 0.4 }}>+ Add plan</Text>
+              </Pressable>
             </View>
+            {dailyNutrition && filter !== 'workout' && (
+              <AppCard>
+                <NutritionSummary label="Daily planned nutrition" calories={dailyNutrition.calories}
+                  unestimated={dailyNutrition.unestimated} target={calorieTarget} />
+              </AppCard>
+            )}
             {loading ? <ActivityIndicator color={colors.primary} /> : error ? (
-              <AppCard><Text style={muted}>Could not load your schedule. Check your connection and try again.</Text><Pressable onPress={() => void refresh()} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: '700' }}>Retry</Text></Pressable></AppCard>
+              <AppCard><Text style={muted}>Could not load your schedule. You can still start a new plan, or check your connection and retry.</Text><Pressable onPress={() => void refresh()} accessibilityRole="button"><Text style={{ color: colors.primary, fontWeight: '700' }}>Retry</Text></Pressable></AppCard>
             ) : selected.length === 0 ? (
               <AppCard><Text style={[styles.title, text]}>No plans for this day</Text><Text style={muted}>Add a meal or workout whenever you're ready.</Text></AppCard>
             ) : selected.map(({ plan, key, date }) => (
@@ -230,11 +364,25 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
                     <Text style={muted}>{formatPlanTime(plan.localTime)} · {planKindLabel(plan.kind)}{plan.repeatRule !== 'none' ? ' · ' + (plan.repeatRule === 'daily' ? 'Daily' : 'Weekly') : ''}</Text>
                   </View>
                 </View>
+                {plan.kind === 'strength' && plan.workoutTemplateId && (
+                  <Text style={muted}>Template: {workoutTemplates.find(template => template.id === plan.workoutTemplateId)?.name ?? 'Linked workout template'}</Text>
+                )}
+                {adult && mealKind(plan.kind) && !!plan.mealItems?.length && (
+                  <View style={{ gap: 5 }}>
+                    {plan.mealItems.map((item, index) => (
+                      <View key={index} style={styles.row}>
+                        <Text style={[muted, { flex: 1 }]}>{item.name} · {item.quantity} × {item.serving || 'logged portion'}</Text>
+                        <Text style={muted}>{Math.round(item.calories * item.quantity)} cal</Text>
+                      </View>
+                    ))}
+                    <Text style={[styles.label, text]}>Meal estimate: {Math.round(mealItemCalories(plan.mealItems))} cal</Text>
+                  </View>
+                )}
                 {plan.notes ? <Text style={muted}>{plan.notes}</Text> : null}
                 <View style={[styles.row, { flexWrap: 'wrap' }]}>
-                  {date === today && <Pressable accessibilityRole="button" onPress={() => openActivity(plan.kind)} style={[buttonStyle, { borderColor: colors.primary }]}><Text style={[styles.label, { color: colors.primary }]}>{mealKind(plan.kind) ? 'Log meal' : 'Start activity'}</Text></Pressable>}
-                  <Pressable accessibilityRole="button" onPress={() => openEditor(plan)} style={buttonStyle}><Text style={[styles.label, text]}>Edit{plan.repeatRule !== 'none' ? ' series' : ''}</Text></Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => { setDeleteTarget(plan); setMessage(''); setFailure(''); scroll.current?.scrollTo({ y: 0, animated: true }); }} style={buttonStyle}><Text style={[styles.label, { color: colors.danger }]}>Delete</Text></Pressable>
+                  {date === today && <Pressable accessibilityRole="button" disabled={busy || (plan.kind === 'strength' && workoutLoading)} onPress={() => void openActivity(plan)} style={[buttonStyle, { borderColor: colors.primary, opacity: busy || (plan.kind === 'strength' && workoutLoading) ? 0.5 : 1 }]}><Text style={[styles.label, { color: colors.primary }]}>{mealKind(plan.kind) ? 'Log meal' : plan.kind === 'strength' && ongoingWorkout ? 'Resume workout' : plan.workoutTemplateId ? 'Start template' : 'Start activity'}</Text></Pressable>}
+                  <Pressable accessibilityRole="button" disabled={busy} onPress={() => openEditor(plan)} style={buttonStyle}><Text style={[styles.label, text]}>Edit{plan.repeatRule !== 'none' ? ' series' : ''}</Text></Pressable>
+                  <Pressable accessibilityRole="button" disabled={busy} onPress={() => { if (lock.current) return; setDeleteTarget(plan); setMessage(''); setFailure(''); scroll.current?.scrollTo({ y: 0, animated: false }); }} style={buttonStyle}><Text style={[styles.label, { color: colors.danger }]}>Delete</Text></Pressable>
                 </View>
               </AppCard>
             ))}
@@ -247,9 +395,39 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
   );
 }
 
+function NutritionSummary({ label, calories, unestimated, target }: { label: string; calories: number; unestimated: number; target: number | null }) {
+  const { colors } = useAppearance();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[styles.title, { color: colors.text }]}>{label}</Text>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Text style={{ color: colors.textSecondary }}>Planned estimate</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{Math.round(calories)} cal</Text>
+      </View>
+      {target !== null && (
+        <>
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            <Text style={{ color: colors.textSecondary }}>Daily target</Text>
+            <Text style={{ color: colors.text }}>{Math.round(target)} cal</Text>
+          </View>
+          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+            <Text style={{ color: colors.textSecondary }}>{calories > target ? 'Planned above target' : 'Not yet allocated'}</Text>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{Math.round(Math.abs(target - calories))} cal</Text>
+          </View>
+        </>
+      )}
+      {unestimated > 0 && <Text style={{ color: colors.textSecondary }}>{unestimated} meal{unestimated === 1 ? '' : 's'} without a nutrition estimate; excluded from total.</Text>}
+      <Text style={{ color: colors.textSecondary }}>Planning estimates only. Food logged as eaten is tracked separately.</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-  heading: { fontSize: 22, fontWeight: '800' },
+  heading: { fontSize: 22, fontWeight: '800', flex: 1, textAlign: 'center' },
+  headerAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  addAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  templateChoice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 56 },
   title: { fontSize: 16, fontWeight: '800' },
   label: { fontSize: 14, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

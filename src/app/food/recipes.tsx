@@ -17,7 +17,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors } from '../../constants/theme';
+import type { ResolvedAppearance, ThemeColors } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 
 import {
   MealType,
@@ -162,6 +163,13 @@ function matchesCuratedFilter(
 }
 
 export default function RecipesScreen() {
+  const { colors, resolvedAppearance } = useAppearance();
+  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const styles = useMemo(
+    () => createStyles(colors, resolvedAppearance),
+    [colors, resolvedAppearance]
+  );
+
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -1001,7 +1009,7 @@ export default function RecipesScreen() {
               <Ionicons
                 name="add"
                 size={20}
-                color="#08110B"
+                color={onPrimary}
               />
 
               <Text
@@ -1028,6 +1036,7 @@ export default function RecipesScreen() {
             />
 
             <TextInput
+              keyboardAppearance={resolvedAppearance}
               style={
                 styles.searchInput
               }
@@ -1098,7 +1107,7 @@ export default function RecipesScreen() {
                         size={13}
                         color={
                           selectedFilter
-                            ? '#08110B'
+                            ? onPrimary
                             : colors.textSecondary
                         }
                       />
@@ -1111,7 +1120,7 @@ export default function RecipesScreen() {
                         size={13}
                         color={
                           selectedFilter
-                            ? '#08110B'
+                            ? onPrimary
                             : colors.textSecondary
                         }
                       />
@@ -1883,7 +1892,7 @@ export default function RecipesScreen() {
                   <Ionicons
                     name="add-circle-outline"
                     size={20}
-                    color="#08110B"
+                    color={onPrimary}
                   />
 
                   <Text
@@ -2184,6 +2193,7 @@ export default function RecipesScreen() {
                 </Text>
 
                 <TextInput
+                  keyboardAppearance={resolvedAppearance}
                   style={
                     styles.servingInput
                   }
@@ -2344,8 +2354,9 @@ export default function RecipesScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearance) {
+  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  return StyleSheet.create({
     loadingScreen: {
       flex: 1,
       backgroundColor:
@@ -2428,7 +2439,7 @@ const styles =
     },
 
     createButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 14,
       fontWeight: '800',
     },
@@ -2495,7 +2506,7 @@ const styles =
     },
 
     filterChipTextActive: {
-      color: '#08110B',
+      color: onPrimary,
       fontWeight: '900',
     },
 
@@ -2573,7 +2584,7 @@ const styles =
 
     apolloBadge: {
       backgroundColor:
-        'rgba(74, 222, 128, 0.14)',
+        `${colors.primary}24`,
       borderWidth: 1,
       borderColor:
         colors.primary,
@@ -2636,7 +2647,7 @@ const styles =
       alignItems: 'center',
       gap: 3,
       backgroundColor:
-        'rgba(74, 222, 128, 0.08)',
+        `${colors.primary}14`,
       borderWidth: 1,
       borderColor:
         colors.primary,
@@ -2780,7 +2791,7 @@ const styles =
     },
 
     emptyButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 13,
       fontWeight: '900',
     },
@@ -2805,7 +2816,7 @@ const styles =
     modalBackdrop: {
       flex: 1,
       backgroundColor:
-        'rgba(0, 0, 0, 0.75)',
+        resolvedAppearance === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.38)',
       justifyContent:
         'center',
       padding: 18,
@@ -3013,7 +3024,7 @@ const styles =
     },
 
     logButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 14,
       fontWeight: '900',
     },
@@ -3081,7 +3092,7 @@ const styles =
 
     savedRecipeButton: {
       backgroundColor:
-        'rgba(74, 222, 128, 0.08)',
+        `${colors.primary}14`,
     },
 
     saveRecipeButtonText: {
@@ -3095,7 +3106,7 @@ const styles =
       padding: 12,
       borderRadius: 10,
       backgroundColor:
-        'rgba(248, 113, 113, 0.12)',
+        `${colors.danger}1F`,
       borderWidth: 1,
       borderColor:
         colors.danger,
@@ -3227,7 +3238,7 @@ const styles =
       padding: 12,
       borderRadius: 10,
       backgroundColor:
-        'rgba(248, 113, 113, 0.12)',
+        `${colors.danger}1F`,
       borderWidth: 1,
       borderColor:
         colors.danger,
@@ -3247,3 +3258,4 @@ const styles =
       opacity: 0.7,
     },
   });
+}

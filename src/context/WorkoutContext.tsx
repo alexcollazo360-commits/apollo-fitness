@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
@@ -189,6 +190,8 @@ export function WorkoutProvider({
     templatesLoading,
     setTemplatesLoading,
   ] = useState(true);
+
+  const templateStartLock = useRef(false);
 
   useEffect(() => {
     loadActiveWorkout();
@@ -1583,194 +1586,163 @@ export function WorkoutProvider({
   async function startWorkoutFromTemplate(
     templateId: string
   ): Promise<boolean> {
-    if (activeWorkout) {
+    if ((activeWorkout && !activeWorkout.completedAt) || templateStartLock.current) {
       return false;
     }
 
+    templateStartLock.current = true;
     setLoading(true);
+    try {
 
-    const userId =
-      await getCurrentUserId();
+      const userId =
+        await getCurrentUserId();
 
-    if (!userId) {
-      setLoading(false);
-      return false;
-    }
+      if (!userId) {
+        setLoading(false);
+        return false;
+      }
 
-    const {
-      data: templateData,
-      error: templateError,
-    } = await supabase
-      .from(
-        'workout_templates'
-      )
-      .select(
-        'id, name'
-      )
-      .eq(
-        'id',
-        templateId
-      )
-      .eq(
-        'user_id',
-        userId
-      )
-      .single();
-
-    if (templateError) {
-      console.error(
-        'Error loading workout template:',
-        templateError
-      );
-
-      setLoading(false);
-      return false;
-    }
-
-    const {
-      data: templateExercises,
-      error:
-        templateExercisesError,
-    } = await supabase
-      .from(
-        'workout_template_exercises'
-      )
-      .select('*')
-      .eq(
-        'template_id',
-        templateId
-      )
-      .order(
-        'exercise_order',
-        {
-          ascending: true,
-        }
-      );
-
-    if (
-      templateExercisesError
-    ) {
-      console.error(
-        'Error loading workout template exercises:',
-        templateExercisesError
-      );
-
-      setLoading(false);
-      return false;
-    }
-
-    const {
-      data: workoutData,
-      error: workoutError,
-    } = await supabase
-      .from('workouts')
-      .insert({
-        user_id:
-          userId,
-
-        name:
-          templateData.name,
-
-        workout_date:
-          getLocalDateString(),
-      })
-      .select()
-      .single();
-
-    if (workoutError) {
-      console.error(
-        'Error starting workout from template:',
-        workoutError
-      );
-
-      setLoading(false);
-      return false;
-    }
-
-    for (
-      const templateExercise of
-        templateExercises ?? []
-    ) {
       const {
-        data: exerciseData,
-        error: exerciseError,
+        data: templateData,
+        error: templateError,
       } = await supabase
         .from(
-          'workout_exercises'
+          'workout_templates'
         )
-        .insert({
-          workout_id:
-            workoutData.id,
-
-          exercise_name:
-            templateExercise.exercise_name,
-
-          exercise_order:
-            templateExercise.exercise_order,
-        })
-        .select()
+        .select(
+          'id, name'
+        )
+        .eq(
+          'id',
+          templateId
+        )
+        .eq(
+          'user_id',
+          userId
+        )
         .single();
 
-      if (exerciseError) {
+      if (templateError) {
         console.error(
-          'Error creating exercise from template:',
-          exerciseError
+          'Error loading workout template:',
+          templateError
         );
-
-        await supabase
-          .from('workouts')
-          .delete()
-          .eq(
-            'id',
-            workoutData.id
-          );
 
         setLoading(false);
         return false;
       }
 
-      const setCount =
-        Number(
-          templateExercise.set_count
-        ) || 0;
+      const {
+        data: templateExercises,
+        error:
+          templateExercisesError,
+      } = await supabase
+        .from(
+          'workout_template_exercises'
+        )
+        .select('*')
+        .eq(
+          'template_id',
+          templateId
+        )
+        .order(
+          'exercise_order',
+          {
+            ascending: true,
+          }
+        );
+
+      if (
+        templateExercisesError
+      ) {
+        console.error(
+          'Error loading workout template exercises:',
+          templateExercisesError
+        );
+
+        setLoading(false);
+        return false;
+      }
+
+      // The context can be stale (e.g. another device started a session).
+      const { data: existing, error: existingError } = await supabase
+        .from('workouts')
+        .select('id')
+        .eq('user_id', userId)
+        .is('completed_at', null)
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (existingError) {
+        console.error('Error checking for an active workout:', existingError);
+        return false;
+      }
+      if (existing) {
+        await loadWorkout(existing.id);
+        return false;
+      }
+      if (await getCurrentUserId() !== userId) return false;
+
+      const {
+        data: workoutData,
+        error: workoutError,
+      } = await supabase
+        .from('workouts')
+        .insert({
+          user_id:
+            userId,
+
+          name:
+            templateData.name,
+
+          workout_date:
+            getLocalDateString(),
+        })
+        .select()
+        .single();
+
+      if (workoutError) {
+        console.error(
+          'Error starting workout from template:',
+          workoutError
+        );
+
+        setLoading(false);
+        return false;
+      }
 
       for (
-        let setNumber = 1;
-        setNumber <=
-        setCount;
-        setNumber += 1
+        const templateExercise of
+          templateExercises ?? []
       ) {
         const {
-          error: setError,
+          data: exerciseData,
+          error: exerciseError,
         } = await supabase
           .from(
-            'workout_sets'
+            'workout_exercises'
           )
           .insert({
-            workout_exercise_id:
-              exerciseData.id,
+            workout_id:
+              workoutData.id,
 
-            set_number:
-              setNumber,
+            exercise_name:
+              templateExercise.exercise_name,
 
-            weight: null,
+            exercise_order:
+              templateExercise.exercise_order,
+          })
+          .select()
+          .single();
 
-            reps: null,
-
-            completed:
-              false,
-          });
-
-        if (setError) {
+        if (exerciseError) {
           console.error(
-            'Error creating set from template:',
-            setError
+            'Error creating exercise from template:',
+            exerciseError
           );
 
           await supabase
-            .from(
-              'workouts'
-            )
+            .from('workouts')
             .delete()
             .eq(
               'id',
@@ -1780,17 +1752,74 @@ export function WorkoutProvider({
           setLoading(false);
           return false;
         }
+
+        const setCount =
+          Number(
+            templateExercise.set_count
+          ) || 0;
+
+        for (
+          let setNumber = 1;
+          setNumber <=
+          setCount;
+          setNumber += 1
+        ) {
+          const {
+            error: setError,
+          } = await supabase
+            .from(
+              'workout_sets'
+            )
+            .insert({
+              workout_exercise_id:
+                exerciseData.id,
+
+              set_number:
+                setNumber,
+
+              weight: null,
+
+              reps: null,
+
+              completed:
+                false,
+            });
+
+          if (setError) {
+            console.error(
+              'Error creating set from template:',
+              setError
+            );
+
+            await supabase
+              .from(
+                'workouts'
+              )
+              .delete()
+              .eq(
+                'id',
+                workoutData.id
+              );
+
+            setLoading(false);
+            return false;
+          }
+        }
       }
+
+      const success =
+        await loadWorkout(
+          workoutData.id
+        );
+
+      return success;
+    } catch (error) {
+      console.error('Error starting workout template:', error);
+      return false;
+    } finally {
+      templateStartLock.current = false;
+      setLoading(false);
     }
-
-    const success =
-      await loadWorkout(
-        workoutData.id
-      );
-
-    setLoading(false);
-
-    return success;
   }
 
   async function deleteWorkoutTemplate(

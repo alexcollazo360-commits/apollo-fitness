@@ -27,7 +27,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors } from '../../constants/theme';
+import type { ResolvedAppearance, ThemeColors } from '../../constants/theme';
+import { useAppearance } from '../../context/AppearanceContext';
 
 import {
   FoodLibraryItem,
@@ -66,6 +67,13 @@ function formatNutrition(
 }
 
 export default function RecipeScreen() {
+  const { colors, resolvedAppearance } = useAppearance();
+  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const styles = useMemo(
+    () => createStyles(colors, resolvedAppearance),
+    [colors, resolvedAppearance]
+  );
+
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -894,6 +902,7 @@ export default function RecipeScreen() {
             </Text>
 
             <TextInput
+              keyboardAppearance={resolvedAppearance}
               style={
                 styles.input
               }
@@ -916,6 +925,7 @@ export default function RecipeScreen() {
             </Text>
 
             <TextInput
+              keyboardAppearance={resolvedAppearance}
               style={[
                 styles.input,
                 styles.multilineInput,
@@ -942,6 +952,7 @@ export default function RecipeScreen() {
             </Text>
 
             <TextInput
+              keyboardAppearance={resolvedAppearance}
               style={
                 styles.input
               }
@@ -1009,7 +1020,7 @@ export default function RecipeScreen() {
                 <Ionicons
                   name="add"
                   size={20}
-                  color="#08110B"
+                  color={onPrimary}
                 />
 
                 <Text
@@ -1441,6 +1452,7 @@ export default function RecipeScreen() {
             </Text>
 
             <TextInput
+              keyboardAppearance={resolvedAppearance}
               style={[
                 styles.input,
                 styles.instructionsInput,
@@ -1597,6 +1609,7 @@ export default function RecipeScreen() {
                     />
 
                     <TextInput
+                      keyboardAppearance={resolvedAppearance}
                       style={
                         styles.searchInput
                       }
@@ -1933,6 +1946,7 @@ export default function RecipeScreen() {
                   </Text>
 
                   <TextInput
+                    keyboardAppearance={resolvedAppearance}
                     style={
                       styles.input
                     }
@@ -1957,6 +1971,7 @@ export default function RecipeScreen() {
                   </Text>
 
                   <TextInput
+                    keyboardAppearance={resolvedAppearance}
                     style={
                       styles.input
                     }
@@ -2000,6 +2015,7 @@ export default function RecipeScreen() {
                       </Text>
 
                       <TextInput
+                        keyboardAppearance={resolvedAppearance}
                         style={
                           styles.input
                         }
@@ -2031,6 +2047,7 @@ export default function RecipeScreen() {
                       </Text>
 
                       <TextInput
+                        keyboardAppearance={resolvedAppearance}
                         style={
                           styles.input
                         }
@@ -2068,6 +2085,7 @@ export default function RecipeScreen() {
                       </Text>
 
                       <TextInput
+                        keyboardAppearance={resolvedAppearance}
                         style={
                           styles.input
                         }
@@ -2099,6 +2117,7 @@ export default function RecipeScreen() {
                       </Text>
 
                       <TextInput
+                        keyboardAppearance={resolvedAppearance}
                         style={
                           styles.input
                         }
@@ -2126,6 +2145,7 @@ export default function RecipeScreen() {
                   </Text>
 
                   <TextInput
+                    keyboardAppearance={resolvedAppearance}
                     style={
                       styles.input
                     }
@@ -2182,8 +2202,9 @@ export default function RecipeScreen() {
   );
 }
 
-const styles =
-  StyleSheet.create({
+function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearance) {
+  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  return StyleSheet.create({
     loadingScreen: {
       flex: 1,
       backgroundColor:
@@ -2332,7 +2353,7 @@ const styles =
     },
 
     addIngredientButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 14,
       fontWeight: '800',
     },
@@ -2490,7 +2511,7 @@ const styles =
     },
 
     saveButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 15,
       fontWeight: '900',
       letterSpacing: 0.7,
@@ -2504,7 +2525,7 @@ const styles =
       padding: 12,
       borderRadius: 10,
       backgroundColor:
-        'rgba(248, 113, 113, 0.12)',
+        `${colors.danger}1F`,
       borderWidth: 1,
       borderColor:
         colors.danger,
@@ -2520,7 +2541,7 @@ const styles =
     modalBackdrop: {
       flex: 1,
       backgroundColor:
-        'rgba(0, 0, 0, 0.72)',
+        resolvedAppearance === 'dark' ? 'rgba(0, 0, 0, 0.72)' : 'rgba(0, 0, 0, 0.38)',
       justifyContent:
         'center',
       padding: 18,
@@ -2795,7 +2816,7 @@ const styles =
     },
 
     saveIngredientButtonText: {
-      color: '#08110B',
+      color: onPrimary,
       fontSize: 14,
       fontWeight: '900',
       letterSpacing: 0.5,
@@ -2805,3 +2826,4 @@ const styles =
       opacity: 0.7,
     },
   });
+}

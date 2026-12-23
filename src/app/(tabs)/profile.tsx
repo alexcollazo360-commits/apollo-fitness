@@ -39,7 +39,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { section: requestedSection } = useLocalSearchParams<{ section?: string }>();
   const section = requestedSection === 'progress' ? 'progress' : 'overview';
-  const { step, advance } = useTutorial();
+  const { advance, registerTarget } = useTutorial();
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -51,10 +51,12 @@ export default function ProfileScreen() {
           {(['overview', 'progress'] as const).map((item) => (
             <Pressable
               key={item}
+              ref={(node) => { registerTarget(item, node, () => { router.setParams({ section: item }); advance(item); }); }}
+              collapsable={false}
               accessibilityRole="tab"
               accessibilityState={{ selected: section === item }}
               onPress={() => { router.setParams({ section: item }); advance(item); }}
-              style={[styles.sectionTab, section === item && styles.sectionTabActive, step === item && { borderWidth: 2, borderColor: colors.primary }]}
+              style={[styles.sectionTab, section === item && styles.sectionTabActive]}
             >
               <Text style={[styles.sectionTabText, section === item && { color: colors.primary }]}>
                 {item === 'overview' ? 'Overview' : 'Progress'}

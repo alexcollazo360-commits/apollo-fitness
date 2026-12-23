@@ -68,7 +68,7 @@ function roundNutrition(
 }
 
 export default function FoodScreen() {
-  const { colors } = useAppearance();
+  const { colors, resolvedAppearance } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const insets = useSafeAreaInsets();
@@ -773,10 +773,7 @@ export default function FoodScreen() {
       }
 
       setWeeklyLoggedDates(
-        history.map(
-          (day) =>
-            day.loggedDate
-        )
+        history.filter((day) => day.entryCount > 0).map((day) => day.loggedDate)
       );
     }
 
@@ -858,6 +855,8 @@ export default function FoodScreen() {
               'SUN',
             ][index],
 
+          dayOfMonth: date.getDate(),
+
           dateKey:
             getLocalDateKey(
               date
@@ -892,23 +891,12 @@ export default function FoodScreen() {
       weeklyLoggedDates
     );
 
-  if (
-    foodEntries.length > 0
-  ) {
-    loggedDateSet.add(
-      todayDateKey
-    );
+  // Current-day entries are the source of truth, including when the
+  // last entry is deleted before the history request completes.
+  loggedDateSet.delete(todayDateKey);
+  if (foodEntries.length > 0) {
+    loggedDateSet.add(todayDateKey);
   }
-
-  const loggedDaysThisWeek =
-    currentWeek.filter(
-      (day) =>
-        loggedDateSet.has(
-          day.dateKey
-        )
-    ).length;
-
-
 
   function formatHistoryDate(
     dateString: string
@@ -980,98 +968,55 @@ export default function FoodScreen() {
           },
         ]}
       >
-        <View
-          style={styles.header}
-        >
-          <View
-            style={
-              styles.foodHeading
-            }
-          >
-            <Text
-              style={
-                styles.screenTitle
-              }
-            >
-              Food
-            </Text>
+        <View style={styles.consistencyStrip}>
+          <View style={styles.consistencyDays}>
+            {currentWeek.map((day) => {
+              const logged = !day.isFuture && loggedDateSet.has(day.dateKey);
 
-            <Text
-              style={
-                styles.subtitle
-              }
-            >
-              Track today&apos;s nutrition
-            </Text>
-          </View>
-        </View>
-
-        <View
-          style={
-            styles.consistencyStrip
-          }
-        >
-          <View
-            style={
-              styles.consistencyDays
-            }
-          >
-            {currentWeek.map(
-              (day) => {
-                const logged =
-                  loggedDateSet.has(
-                    day.dateKey
-                  );
-
-                return (
-                  <View
-                    key={
-                      day.dateKey
-                    }
-                    style={
-                      styles.consistencyDay
-                    }
+              return (
+                <View
+                  key={day.dateKey}
+                  style={styles.consistencyDay}
+                  accessible
+                  accessibilityLabel={`${day.dateKey}${day.isToday ? ', today' : ''}, ${day.isFuture ? 'upcoming' : logged ? 'food logged' : 'no food logged'}`}
+                >
+                  <Text
+                    style={[
+                      styles.consistencyDayLabel,
+                      day.isToday && styles.consistencyDayLabelToday,
+                      day.isFuture && styles.consistencyDayLabelFuture,
+                    ]}
                   >
-                    <View
-                      style={[
-                        styles.consistencyCircle,
-
-                        logged &&
-                          styles.consistencyCircleLogged,
-
-                        day.isToday &&
-                          styles.consistencyCircleToday,
-
-                        day.isFuture &&
-                          styles.consistencyCircleFuture,
-                      ]}
-                    >
-                      {logged ? (
-                        <Ionicons
-                          name="checkmark"
-                          size={12}
-                          color="#08110B"
-                        />
-                      ) : null}
-                    </View>
-
-                    <Text
-                      style={[
-                        styles.consistencyDayLabel,
-
-                        day.isToday &&
-                          styles.consistencyDayLabelToday,
-
-                        day.isFuture &&
-                          styles.consistencyDayLabelFuture,
-                      ]}
-                    >
-                      {day.label}
-                    </Text>
+                    {day.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.consistencyDate,
+                      day.isToday && styles.consistencyDayLabelToday,
+                      day.isFuture && styles.consistencyDayLabelFuture,
+                    ]}
+                  >
+                    {day.dayOfMonth}
+                  </Text>
+                  <View
+                    style={[
+                      styles.consistencyCircle,
+                      logged && styles.consistencyCircleLogged,
+                      day.isToday && styles.consistencyCircleToday,
+                      day.isFuture && styles.consistencyCircleFuture,
+                    ]}
+                  >
+                    {logged && (
+                      <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF'}
+                      />
+                    )}
                   </View>
-                );
-              }
-            )}
+                </View>
+              );
+            })}
           </View>
         </View>
 
@@ -2487,33 +2432,6 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    header: {
-      marginBottom: 2,
-      gap: 8,
-    },
-
-    foodHeading: {
-      marginTop: 14,
-      marginBottom: 8,
-    },
-
-    screenTitle: {
-      color: colors.text,
-      fontSize: 34,
-      lineHeight: 37,
-      fontWeight: '800',
-      letterSpacing: -1.25,
-    },
-
-    subtitle: {
-      color:
-        colors.textSecondary,
-      fontSize: 11,
-      lineHeight: 15,
-      fontWeight: '600',
-      marginTop: 4,
-    },
-
     copyDayButton: {
       backgroundColor:
         colors.surface,
@@ -3333,9 +3251,15 @@ function createStyles(colors: ThemeColors) {
     consistencyDayLabel: {
       color:
         colors.textSecondary,
-      fontSize: 8,
+      fontSize: 10,
       fontWeight: '700',
       letterSpacing: 0.35,
+    },
+
+    consistencyDate: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: '700',
     },
 
     consistencyDayLabelToday: {
