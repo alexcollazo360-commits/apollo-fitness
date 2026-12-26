@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   useEffect,
@@ -30,7 +30,7 @@ import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/R
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../../components/AppCard';
-import PlannerCard from '../../components/PlannerCard';
+import PlannerCard, { SectionNavigationCard } from '../../components/PlannerCard';
 import ExercisePersonalRecord from '../../components/ExercisePersonalRecord';
 import PreviousExercisePerformance from '../../components/PreviousExercisePerformance';
 import { useAppearance } from '../../context/AppearanceContext';
@@ -474,10 +474,8 @@ export default function WorkoutScreen() {
 
   const {
     activeWorkout,
-    workoutTemplates,
 
     loading,
-    templatesLoading,
 
     startWorkout,
     addExercise,
@@ -493,8 +491,6 @@ export default function WorkoutScreen() {
     loadWorkoutHistory,
 
     saveWorkoutAsTemplate,
-    startWorkoutFromTemplate,
-    deleteWorkoutTemplate,
   } = useWorkout();
 
   const { deleteRun } = useRun();
@@ -580,20 +576,6 @@ export default function WorkoutScreen() {
   const [
     openHistoryWorkoutId,
     setOpenHistoryWorkoutId,
-  ] = useState<string | null>(
-    null
-  );
-
-  const [
-    startingTemplateId,
-    setStartingTemplateId,
-  ] = useState<string | null>(
-    null
-  );
-
-  const [
-    deletingTemplateId,
-    setDeletingTemplateId,
   ] = useState<string | null>(
     null
   );
@@ -868,32 +850,6 @@ export default function WorkoutScreen() {
     router.push('/workout/strength');
   }
 
-  async function handleStartTemplate(
-    templateId: string
-  ) {
-    if (loading || ongoingWorkout || startingTemplateId !== null) return;
-    setStartingTemplateId(
-      templateId
-    );
-
-    const success =
-      await startWorkoutFromTemplate(
-        templateId
-      );
-
-    setStartingTemplateId(null);
-
-    if (!success) {
-      showMessage(
-        'Unable to start template',
-        'Apollo could not start this workout template.'
-      );
-      return;
-    }
-
-    router.push('/workout/strength');
-  }
-
   async function handleSaveTemplate(
     workoutId: string,
     workoutNameToSave: string
@@ -962,68 +918,6 @@ export default function WorkoutScreen() {
             handleSaveTemplate(
               workoutId,
               workoutNameToSave
-            ),
-        },
-      ]
-    );
-  }
-
-  async function removeTemplate(
-    templateId: string
-  ) {
-    setDeletingTemplateId(
-      templateId
-    );
-
-    const success =
-      await deleteWorkoutTemplate(
-        templateId
-      );
-
-    setDeletingTemplateId(null);
-
-    if (!success) {
-      showMessage(
-        'Unable to delete template',
-        'There was a problem deleting this workout template.'
-      );
-    }
-  }
-
-  function confirmDeleteTemplate(
-    templateId: string,
-    templateName: string
-  ) {
-    const message =
-      `Delete "${templateName}" from Saved Templates?`;
-
-    if (Platform.OS === 'web') {
-      const confirmed =
-        window.confirm(message);
-
-      if (confirmed) {
-        removeTemplate(
-          templateId
-        );
-      }
-
-      return;
-    }
-
-    Alert.alert(
-      'Delete Template',
-      message,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () =>
-            removeTemplate(
-              templateId
             ),
         },
       ]
@@ -2518,6 +2412,7 @@ export default function WorkoutScreen() {
                           .length === 1
                           ? 'set'
                           : 'sets'}
+                        {exercise.targetReps != null ? ` · Target ${exercise.targetReps} reps` : ''}{exercise.targetWeight != null ? ` · Weight ${exercise.targetWeight}` : ''}{exercise.restSeconds != null ? ` · Rest ${exercise.restSeconds}s` : ''}
                       </Text>
                     </View>
 
@@ -2759,275 +2654,8 @@ export default function WorkoutScreen() {
 
       <PlannerCard filter="workout" />
 
-      <>
-          <View
-            style={
-              styles.sectionHeader
-            }
-          >
-            <View>
-              <Text
-                style={
-                  styles.sectionTitle
-                }
-              >
-                Workout Templates
-              </Text>
-
-              <Text
-                style={
-                  styles.sectionSubtitle
-                }
-              >
-                Start a routine instantly.
-              </Text>
-            </View>
-
-            <Text
-              style={
-                styles.historyCount
-              }
-            >
-              {workoutTemplates.length}
-            </Text>
-          </View>
-
-          {templatesLoading ? (
-            <View
-              style={
-                styles.historyLoading
-              }
-            >
-              <ActivityIndicator
-                color={
-                  colors.primary
-                }
-              />
-            </View>
-          ) : workoutTemplates.length ===
-            0 ? (
-            <AppCard>
-              <Text
-                style={
-                  styles.emptyTitle
-                }
-              >
-                No templates yet
-              </Text>
-
-              <Text
-                style={
-                  styles.secondaryText
-                }
-              >
-                Save an active or completed workout to create your first reusable routine.
-              </Text>
-            </AppCard>
-          ) : (
-            workoutTemplates.map(
-              (template) => {
-                const totalSets =
-                  template.exercises.reduce(
-                    (
-                      total,
-                      exercise
-                    ) =>
-                      total +
-                      exercise.setCount,
-                    0
-                  );
-
-                return (
-                  <AppCard
-                    key={
-                      template.id
-                    }
-                  >
-                    <View
-                      style={
-                        styles.templateHeader
-                      }
-                    >
-                      <View
-                        style={
-                          styles.templateInfo
-                        }
-                      >
-                        <Text
-                          style={
-                            styles.templateName
-                          }
-                        >
-                          {
-                            template.name
-                          }
-                        </Text>
-
-                        <Text
-                          style={
-                            styles.secondaryText
-                          }
-                        >
-                          {
-                            template
-                              .exercises
-                              .length
-                          }{' '}
-                          {template
-                            .exercises
-                            .length ===
-                          1
-                            ? 'exercise'
-                            : 'exercises'}{' '}
-                          • {totalSets}{' '}
-                          {totalSets ===
-                          1
-                            ? 'set'
-                            : 'sets'}
-                        </Text>
-                      </View>
-
-                      <Text
-                        style={
-                          styles.templateBadge
-                        }
-                      >
-                        TEMPLATE
-                      </Text>
-                    </View>
-
-                    {template.exercises
-                      .length >
-                      0 && (
-                      <View
-                        style={
-                          styles.templateExerciseList
-                        }
-                      >
-                        {template.exercises.map(
-                          (
-                            exercise
-                          ) => (
-                            <View
-                              key={
-                                exercise.id
-                              }
-                              style={
-                                styles.templateExerciseRow
-                              }
-                            >
-                              <Text
-                                style={
-                                  styles.templateExerciseName
-                                }
-                              >
-                                {
-                                  exercise.exerciseName
-                                }
-                              </Text>
-
-                              <Text
-                                style={
-                                  styles.templateExerciseSets
-                                }
-                              >
-                                {
-                                  exercise.setCount
-                                }{' '}
-                                {exercise.setCount ===
-                                1
-                                  ? 'set'
-                                  : 'sets'}
-                              </Text>
-                            </View>
-                          )
-                        )}
-                      </View>
-                    )}
-
-                    <View
-                      style={
-                        styles.templateActions
-                      }
-                    >
-                      <Pressable
-                        style={[
-                          styles.startTemplateButton,
-                          (loading || !!ongoingWorkout || startingTemplateId !== null || deletingTemplateId === template.id) &&
-                            styles.disabledButton,
-                        ]}
-                        disabled={
-                          loading || !!ongoingWorkout || startingTemplateId !== null ||
-                          deletingTemplateId === template.id
-                        }
-                        onPress={() =>
-                          handleStartTemplate(
-                            template.id
-                          )
-                        }
-                      >
-                        {startingTemplateId ===
-                        template.id ? (
-                          <ActivityIndicator
-                            size="small"
-                            color={
-                              colors.background
-                            }
-                          />
-                        ) : (
-                          <Text
-                            style={
-                              styles.startTemplateButtonText
-                            }
-                          >
-                            {ongoingWorkout ? 'WORKOUT ACTIVE' : 'START'}
-                          </Text>
-                        )}
-                      </Pressable>
-
-                      <Pressable
-                        style={
-                          styles.deleteTemplateButton
-                        }
-                        disabled={
-                          deletingTemplateId ===
-                            template.id ||
-                          startingTemplateId ===
-                            template.id
-                        }
-                        onPress={() =>
-                          confirmDeleteTemplate(
-                            template.id,
-                            template.name
-                          )
-                        }
-                      >
-                        {deletingTemplateId ===
-                        template.id ? (
-                          <ActivityIndicator
-                            size="small"
-                            color={
-                              colors.danger
-                            }
-                          />
-                        ) : (
-                          <Text
-                            style={
-                              styles.deleteTemplateButtonText
-                            }
-                          >
-                            DELETE
-                          </Text>
-                        )}
-                      </Pressable>
-                    </View>
-                  </AppCard>
-                );
-              }
-            )
-          )}
-
-      </>
+      <SectionNavigationCard label="Workout templates" icon="barbell-outline"
+        onPress={() => router.push('/workout/templates' as Href)} />
 
       <View style={styles.sectionHeader}>
         <View>

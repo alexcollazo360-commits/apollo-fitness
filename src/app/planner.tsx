@@ -19,15 +19,15 @@ type Filter = 'all' | 'meal' | 'workout';
 
 export default function PlannerScreen() {
   const { session } = useProfile();
-  const { filter, date } = useLocalSearchParams<{ filter?: string; date?: string }>();
+  const { filter, date, templateId } = useLocalSearchParams<{ filter?: string; date?: string; templateId?: string }>();
   const userId = session?.user.id;
   if (!userId) return null;
   const initialFilter = filter === 'meal' || filter === 'workout' ? filter : 'all';
   const initialDate = typeof date === 'string' && validatePlan({ kind: 'strength', title: 'Plan', notes: '', startDate: date, localTime: '12:00', repeatRule: 'none', endDate: null }) === null ? date : localPlanDate();
-  return <AccountPlanner key={userId + ":" + initialDate + ":" + initialFilter} userId={userId} initialFilter={initialFilter} initialDate={initialDate} />;
+  return <AccountPlanner key={userId + ":" + initialDate + ":" + initialFilter + ":" + (templateId ?? "")} userId={userId} initialFilter={initialFilter} initialDate={initialDate} initialTemplateId={typeof templateId === "string" ? templateId : undefined} />;
 }
 
-function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string; initialDate: string; initialFilter: Filter }) {
+function AccountPlanner({ userId, initialDate, initialFilter, initialTemplateId }: { userId: string; initialDate: string; initialFilter: Filter; initialTemplateId?: string }) {
   const router = useRouter();
   const { ageBand, profile } = useProfile();
   const adult = ageBand === 'adult';
@@ -40,7 +40,14 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
   const { plans, loading, error, refresh } = usePlans(userId);
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [filter, setFilter] = useState<Filter>(initialFilter);
-  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [draft, setDraft] = useState<PlanDraft | null>(() => {
+    const template = initialFilter === 'workout' && initialTemplateId
+      ? workoutTemplates.find(item => item.id === initialTemplateId) : undefined;
+    if (!template) return null;
+    const today = localPlanDate();
+    return { kind: 'strength', title: template.name.slice(0, 100), notes: '', startDate: initialDate < today ? today : initialDate,
+      localTime: '08:00', repeatRule: 'none', endDate: null, mealItems: [], workoutTemplateId: template.id };
+  });
   const [editingId, setEditingId] = useState<string | undefined>();
   const [deleteTarget, setDeleteTarget] = useState<ScheduledPlan | null>(null);
   const [busy, setBusy] = useState(false);

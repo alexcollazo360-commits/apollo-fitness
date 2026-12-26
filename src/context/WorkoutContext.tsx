@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { supabase } from '../lib/supabase';
+import type { TemplateExerciseInput } from '../lib/workoutTemplateDraft';
 
 export type WorkoutSet = {
   id: string;
@@ -21,6 +22,9 @@ export type WorkoutExercise = {
   id: string;
   exerciseName: string;
   exerciseOrder: number;
+  targetReps?: number | null;
+  targetWeight?: number | null;
+  restSeconds?: number | null;
   sets: WorkoutSet[];
 };
 
@@ -49,6 +53,9 @@ export type WorkoutTemplateExercise = {
   exerciseName: string;
   exerciseOrder: number;
   setCount: number;
+  targetReps?: number | null;
+  targetWeight?: number | null;
+  restSeconds?: number | null;
 };
 
 export type WorkoutTemplate = {
@@ -113,6 +120,8 @@ type WorkoutContextType = {
 
   discardActiveWorkout:
     () => Promise<boolean>;
+
+  saveTemplateDraft: (name: string, exercises: TemplateExerciseInput[], templateId?: string) => Promise<boolean>;
 
   saveWorkoutAsTemplate: (
     workoutId: string,
@@ -446,6 +455,9 @@ export function WorkoutProvider({
           exercise.exercise_name,
         exerciseOrder:
           exercise.exercise_order,
+        targetReps: exercise.target_reps == null ? null : Number(exercise.target_reps),
+        targetWeight: exercise.target_weight == null ? null : Number(exercise.target_weight),
+        restSeconds: exercise.rest_seconds == null ? null : Number(exercise.rest_seconds),
 
         sets:
           (setData ?? []).map(
@@ -794,6 +806,9 @@ export function WorkoutProvider({
 
               setCount:
                 exercise.set_count,
+              targetReps: exercise.target_reps == null ? null : Number(exercise.target_reps),
+              targetWeight: exercise.target_weight == null ? null : Number(exercise.target_weight),
+              restSeconds: exercise.rest_seconds == null ? null : Number(exercise.rest_seconds),
             })
           ),
       });
@@ -1386,6 +1401,20 @@ export function WorkoutProvider({
     return true;
   }
 
+  async function saveTemplateDraft(name: string, exercises: TemplateExerciseInput[], templateId?: string): Promise<boolean> {
+    const userId = await getCurrentUserId();
+    if (!userId) return false;
+    const { error } = await supabase.rpc('apollo_save_workout_template', {
+      p_template_id: templateId ?? null, p_name: name, p_exercises: exercises,
+    });
+    if (error) {
+      console.error('Error saving workout template draft:', error);
+      return false;
+    }
+    await loadWorkoutTemplates();
+    return true;
+  }
+
   async function saveWorkoutAsTemplate(
     workoutId: string,
     templateName?: string
@@ -1430,7 +1459,7 @@ export function WorkoutProvider({
         'workout_exercises'
       )
       .select(
-        'id, exercise_name, exercise_order'
+        'id, exercise_name, exercise_order, target_reps, target_weight, rest_seconds'
       )
       .eq(
         'workout_id',
@@ -1554,6 +1583,9 @@ export function WorkoutProvider({
 
           set_count:
             count ?? 0,
+          target_reps: exercise.target_reps ?? null,
+          target_weight: exercise.target_weight ?? null,
+          rest_seconds: exercise.rest_seconds ?? null,
         });
 
       if (
@@ -1731,6 +1763,9 @@ export function WorkoutProvider({
 
             exercise_order:
               templateExercise.exercise_order,
+            target_reps: templateExercise.target_reps ?? null,
+            target_weight: templateExercise.target_weight ?? null,
+            rest_seconds: templateExercise.rest_seconds ?? null,
           })
           .select()
           .single();
@@ -1900,6 +1935,7 @@ export function WorkoutProvider({
         finishWorkout,
         discardActiveWorkout,
 
+        saveTemplateDraft,
         saveWorkoutAsTemplate,
         startWorkoutFromTemplate,
         deleteWorkoutTemplate,

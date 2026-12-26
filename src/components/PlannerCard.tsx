@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import AppCard from './AppCard';
 import { useAppearance } from '../context/AppearanceContext';
@@ -18,13 +18,22 @@ export default function PlannerCard({ filter = 'all' }: { filter?: Filter }) {
 }
 
 function PlannerLink({ filter }: { filter: Filter }) {
-  const { colors } = useAppearance();
   const router = useRouter();
   const label = filter === 'meal' ? 'Meal planner' : filter === 'workout' ? 'Workout planner' : 'Open planner';
+  return <SectionNavigationCard label={label} icon="calendar-outline"
+    onPress={() => router.push({ pathname: '/planner', params: { filter } } as Href)} />;
+}
+
+export function SectionNavigationCard({ label, icon, onPress }: {
+  label: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  onPress: () => void;
+}) {
+  const { colors } = useAppearance();
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/planner', params: { filter } } as Href)}
-      style={[styles.link, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Ionicons name="calendar-outline" size={22} color={colors.primary} />
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => [styles.link, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 }]}>
+      <Ionicons name={icon} size={22} color={colors.primary} />
       <Text style={[styles.title, { flex: 1, color: colors.text }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
     </Pressable>

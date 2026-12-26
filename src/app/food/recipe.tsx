@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -30,10 +31,8 @@ import {
 import type { ResolvedAppearance, ThemeColors } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
 
-import {
-  FoodLibraryItem,
-  useFood,
-} from '../../context/FoodContext';
+import { findRecipeIngredients, type IngredientLibraryItem } from '../../lib/recipeIngredientLibrary';
+import { formatRecipeInstructions, parseRecipeInstructions } from '../../lib/recipeInstructions';
 
 import {
   NewRecipe,
@@ -89,11 +88,9 @@ export default function RecipeScreen() {
       : undefined;
 
   const {
-    searchFoodHistory,
-  } = useFood();
-
-  const {
     recipes,
+    curatedRecipes,
+    curatedLoading,
     loading,
     createRecipe,
     updateRecipe,
@@ -122,10 +119,12 @@ export default function RecipeScreen() {
     setDescription,
   ] = useState('');
 
-  const [
-    instructions,
-    setInstructions,
-  ] = useState('');
+  const nextStepId = useRef(1);
+  const [instructionSteps, setInstructionSteps] = useState([{ id: 0, text: '' }]);
+  const instructions = useMemo(
+    () => formatRecipeInstructions(instructionSteps.map(step => step.text)),
+    [instructionSteps]
+  );
 
   const [
     servings,
@@ -191,17 +190,11 @@ export default function RecipeScreen() {
     setIngredientSearch,
   ] = useState('');
 
-  const [
-    ingredientSearchResults,
-    setIngredientSearchResults,
-  ] = useState<
-    FoodLibraryItem[]
-  >([]);
-
-  const [
-    ingredientSearchLoading,
-    setIngredientSearchLoading,
-  ] = useState(false);
+  const ingredientSearchResults = useMemo(
+    () => findRecipeIngredients(ingredientSearch, ingredients, recipes, curatedRecipes),
+    [ingredientSearch, ingredients, recipes, curatedRecipes]
+  );
+  const ingredientSearchLoading = loading || (Boolean(ingredientSearch.trim()) && curatedLoading);
 
   const [
     customIngredientMode,
@@ -264,9 +257,9 @@ export default function RecipeScreen() {
       recipe.description ?? ''
     );
 
-    setInstructions(
-      recipe.instructions ?? ''
-    );
+    const existingSteps = parseRecipeInstructions(recipe.instructions ?? '');
+    const stepTexts = existingSteps.length ? existingSteps : [''];
+    setInstructionSteps(stepTexts.map(text => ({ id: nextStepId.current++, text })));
 
     setServings(
       String(
@@ -312,58 +305,6 @@ export default function RecipeScreen() {
     initializedRecipeId,
   ]);
 
-  useEffect(() => {
-    if (
-      !showIngredientModal ||
-      editingIngredientIndex !==
-        null ||
-      customIngredientMode
-    ) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const timer =
-      setTimeout(
-        async () => {
-          setIngredientSearchLoading(
-            true
-          );
-
-          const results =
-            await searchFoodHistory(
-              ingredientSearch
-            );
-
-          if (cancelled) {
-            return;
-          }
-
-          setIngredientSearchResults(
-            results
-          );
-
-          setIngredientSearchLoading(
-            false
-          );
-        },
-        ingredientSearch.trim()
-          ? 250
-          : 0
-      );
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [
-    showIngredientModal,
-    editingIngredientIndex,
-    customIngredientMode,
-    ingredientSearch,
-  ]);
-
   const recipePreview:
     NewRecipe = useMemo(
       () => ({
@@ -407,9 +348,6 @@ export default function RecipeScreen() {
     setIngredientQuantity('1');
 
     setIngredientSearch('');
-    setIngredientSearchResults(
-      []
-    );
 
     setCustomIngredientMode(
       false
@@ -502,10 +440,10 @@ export default function RecipeScreen() {
   }
 
   function selectFood(
-    food: FoodLibraryItem
+    food: IngredientLibraryItem
   ) {
     setIngredientName(
-      food.name
+      food.ingredientName
     );
 
     setIngredientCalories(
@@ -1061,9 +999,7 @@ export default function RecipeScreen() {
                     styles.emptyIngredientsText
                   }
                 >
-                  Search your saved
-                  foods or add a custom
-                  ingredient.
+                  Search the ingredient library or add a custom ingredient.
                 </Text>
               </View>
             ) : (
@@ -1451,25 +1387,35 @@ export default function RecipeScreen() {
               INSTRUCTIONS
             </Text>
 
-            <TextInput
-              keyboardAppearance={resolvedAppearance}
-              style={[
-                styles.input,
-                styles.instructionsInput,
-              ]}
-              value={
-                instructions
-              }
-              onChangeText={
-                setInstructions
-              }
-              placeholder="Optional cooking instructions..."
-              placeholderTextColor={
-                colors.textSecondary
-              }
-              multiline
-              textAlignVertical="top"
-            />
+            {instructionSteps.map((step, index) => (
+              <View key={step.id} style={styles.instructionStep}>
+                <View style={styles.instructionStepHeader}>
+                  <Text style={styles.label}>Step {index + 1}</Text>
+                  {instructionSteps.length > 1 && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Remove step ${index + 1}`}
+                      hitSlop={8} onPress={() => setInstructionSteps(current => current.filter(item => item.id !== step.id))}>
+                      <Ionicons name="trash-outline" size={21} color={colors.danger} />
+                    </Pressable>
+                  )}
+                </View>
+                <TextInput keyboardAppearance={resolvedAppearance}
+                  style={[styles.input, styles.instructionsInput]}
+                  accessibilityLabel={`Step ${index + 1}`}
+                  value={step.text}
+                  onChangeText={text => setInstructionSteps(current => current.map(item => item.id === step.id ? { ...item, text } : item))}
+                  placeholder={`Describe step ${index + 1}...`}
+                  placeholderTextColor={colors.textSecondary}
+                  multiline textAlignVertical="top" />
+              </View>
+            ))}
+            <Pressable accessibilityRole="button" style={styles.addInstructionButton}
+              onPress={() => {
+                const id = nextStepId.current++;
+                setInstructionSteps(current => [...current, { id, text: '' }]);
+              }}>
+              <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
+              <Text style={styles.addInstructionText}>Add step</Text>
+            </Pressable>
           </View>
 
           <Pressable
@@ -1592,7 +1538,7 @@ export default function RecipeScreen() {
                       styles.searchSectionTitle
                     }
                   >
-                    SEARCH SAVED FOODS
+                    SEARCH INGREDIENTS
                   </Text>
 
                   <View
@@ -1651,8 +1597,8 @@ export default function RecipeScreen() {
                     }
                   >
                     {ingredientSearch.trim()
-                      ? 'Search results'
-                      : 'Recent foods'}
+                      ? 'Ingredient library results'
+                      : 'Recent ingredients'}
                   </Text>
 
                   {ingredientSearchLoading ? (
@@ -1673,7 +1619,7 @@ export default function RecipeScreen() {
                           styles.searchLoadingText
                         }
                       >
-                        Searching foods...
+                        Loading ingredients...
                       </Text>
                     </View>
                   ) : ingredientSearchResults.length >
@@ -1689,7 +1635,7 @@ export default function RecipeScreen() {
                           index
                         ) => (
                           <Pressable
-                            key={`${food.name}-${food.serving}-${index}`}
+                            key={`${food.ingredientName}-${food.serving}-${index}`}
                             style={({ pressed }) => [
                               styles.foodResultCard,
                               pressed &&
@@ -1715,7 +1661,7 @@ export default function RecipeScreen() {
                                 }
                               >
                                 {
-                                  food.name
+                                  food.ingredientName
                                 }
                               </Text>
 
@@ -1804,8 +1750,8 @@ export default function RecipeScreen() {
                         }
                       >
                         {ingredientSearch.trim()
-                          ? 'No matching foods'
-                          : 'No food history yet'}
+                          ? 'No matching ingredients'
+                          : 'No recent ingredients yet'}
                       </Text>
 
                       <Text
@@ -1813,9 +1759,9 @@ export default function RecipeScreen() {
                           styles.noSearchResultsText
                         }
                       >
-                        You can still
-                        enter this
-                        ingredient manually.
+                         {ingredientSearch.trim()
+                          ? 'Add a custom ingredient if you cannot find a match.'
+                          : 'Search the ingredient library or add your first ingredient manually.'}
                       </Text>
                     </View>
                   )}
@@ -1932,7 +1878,7 @@ export default function RecipeScreen() {
                           styles.backToSearchText
                         }
                       >
-                        Search Saved Foods
+                        Search Ingredients
                       </Text>
                     </Pressable>
                   ) : null}
@@ -2334,8 +2280,12 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
       textAlignVertical: 'top',
     },
 
+    instructionStep: { gap: 6, marginBottom: 10 },
+    instructionStepHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    addInstructionButton: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+    addInstructionText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
     instructionsInput: {
-      minHeight: 150,
+      minHeight: 84,
       textAlignVertical: 'top',
     },
 

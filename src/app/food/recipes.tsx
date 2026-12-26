@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { parseRecipeInstructions } from '../../lib/recipeInstructions';
 
 import {
   ActivityIndicator,
@@ -1859,21 +1860,12 @@ export default function RecipesScreen() {
                       INSTRUCTIONS
                     </Text>
 
-                    <View
-                      style={
-                        styles.instructionsBox
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.instructionsText
-                        }
-                      >
-                        {
-                          selectedRecipe.instructions
-                        }
-                      </Text>
-                    </View>
+                    {parseRecipeInstructions(selectedRecipe.instructions).map((step, index) => (
+                      <View key={index} style={styles.instructionsBox}>
+                        <Text style={styles.instructionStepLabel}>Step {index + 1}</Text>
+                        <Text style={styles.instructionsText}>{step}</Text>
+                      </View>
+                    ))}
                   </>
                 ) : null}
 
@@ -2994,6 +2986,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
       fontWeight: '700',
     },
 
+    instructionStepLabel: { color: colors.primary, fontSize: 13, fontWeight: '700', marginBottom: 5 },
     instructionsBox: {
       backgroundColor:
         colors.surfaceSecondary,

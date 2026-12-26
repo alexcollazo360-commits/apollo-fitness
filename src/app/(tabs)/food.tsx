@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import AppCard from '../../components/AppCard';
-import PlannerCard from '../../components/PlannerCard';
+import PlannerCard, { SectionNavigationCard } from '../../components/PlannerCard';
 import { useAppearance } from '../../context/AppearanceContext';
 
 import {
@@ -96,6 +96,7 @@ export default function FoodScreen() {
   } = useRecipes();
 
   const [showFoodLog, setShowFoodLog] = useState(false);
+  const [showRecentRecipes, setShowRecentRecipes] = useState(false);
 
   const [
     deletingRecipeId,
@@ -354,12 +355,6 @@ export default function FoodScreen() {
   }, []);
 
 
-
-  function handleCreateRecipe() {
-    router.push(
-      '/food/recipe'
-    );
-  }
 
   function handleViewRecipes() {
     router.push(
@@ -1277,33 +1272,19 @@ export default function FoodScreen() {
 
         <PlannerCard filter="meal" />
 
-        <AppCard>
-          <View style={styles.recipeHeader}>
-            <View style={styles.recipeHeaderText}>
-              <Text style={styles.cardTitle}>Recipes</Text>
-              <Text style={styles.secondaryText}>Browse or create your recipes.</Text>
-            </View>
-            <View style={styles.recipeHeaderActions}>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.viewRecipesButton, pressed && styles.pressed]}
-                onPress={handleViewRecipes}
-              >
-                <Text style={styles.viewRecipesButtonText}>View All</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.createRecipeButton, pressed && styles.pressed]}
-                onPress={handleCreateRecipe}
-              >
-                <Text style={styles.createRecipeButtonText}>+ Create</Text>
-              </Pressable>
-            </View>
-          </View>
-        </AppCard>
+        <SectionNavigationCard label="Recipes" icon="restaurant-outline" onPress={handleViewRecipes} />
 
         <AppCard>
-          <Text style={styles.cardTitle}>Recently Logged Recipes</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showRecentRecipes }}
+            onPress={() => setShowRecentRecipes(previous => !previous)} style={styles.recentRecipesToggle}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.foodLogTitle}>Recently logged recipes</Text>
+              <Text style={styles.secondaryText}>{recentRecipes.length} {recentRecipes.length === 1 ? 'recipe' : 'recipes'}</Text>
+            </View>
+            <Ionicons name={showRecentRecipes ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
+          </Pressable>
+          {showRecentRecipes && (
+            <View style={styles.foodLogList}>
           {recentRecipesLoading ||
           recipesLoading ||
           curatedLoading ? (
@@ -1395,6 +1376,8 @@ export default function FoodScreen() {
                 }
               )}
             </>
+          )}
+            </View>
           )}
         </AppCard>
       </ScrollView>
@@ -1642,6 +1625,7 @@ function createStyles(colors: ThemeColors) {
     },
 
     foodLogToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+    recentRecipesToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
     foodLogTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
     foodLogList: { gap: spacing.md, paddingTop: spacing.sm },
     mealLogGroup: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.sm },
@@ -1658,79 +1642,6 @@ function createStyles(colors: ThemeColors) {
         fontSize.title,
 
       fontWeight: '600',
-    },
-
-    recipeHeader: {
-      flexDirection: 'row',
-
-      justifyContent:
-        'space-between',
-
-      alignItems: 'center',
-
-      gap: spacing.md,
-    },
-
-    recipeHeaderText: {
-      flex: 1,
-
-      gap: spacing.xs,
-    },
-
-    recipeHeaderActions: {
-      flexDirection: 'row',
-
-      alignItems: 'center',
-
-      gap: spacing.sm,
-    },
-
-    viewRecipesButton: {
-      borderColor:
-        colors.primary,
-
-      borderWidth: 1,
-
-      paddingHorizontal:
-        spacing.sm,
-
-      paddingVertical:
-        spacing.sm,
-
-      borderRadius: 10,
-    },
-
-    viewRecipesButtonText: {
-      color:
-        colors.primary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '700',
-    },
-
-    createRecipeButton: {
-      backgroundColor:
-        colors.primary,
-
-      paddingHorizontal:
-        spacing.md,
-
-      paddingVertical:
-        spacing.sm,
-
-      borderRadius: 10,
-    },
-
-    createRecipeButtonText: {
-      color:
-        colors.background,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '800',
     },
 
     recipeLoading: {

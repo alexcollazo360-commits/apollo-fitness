@@ -262,7 +262,7 @@ export default function StrengthWorkoutScreen() {
           <AppCard key={exercise.id}>
             <View style={styles.exerciseHeader}>
               <View style={styles.number}><Text style={styles.numberText}>{index+1}</Text></View>
-              <View style={styles.flex}><Text style={styles.exerciseName}>{exercise.exerciseName}</Text><Text style={styles.muted}>{exercise.sets.filter(s=>s.completed).length}/{exercise.sets.length} sets complete</Text></View>
+              <View style={styles.flex}><Text style={styles.exerciseName}>{exercise.exerciseName}</Text><Text style={styles.muted}>{exercise.sets.filter(s=>s.completed).length}/{exercise.sets.length} sets complete{exercise.targetReps != null ? ` · Target ${exercise.targetReps} reps` : ''}{exercise.targetWeight != null ? ` · Weight ${exercise.targetWeight}` : ''}{exercise.restSeconds != null ? ` · Rest ${exercise.restSeconds}s` : ''}</Text></View>
               <Pressable style={styles.iconButton} onPress={()=>confirmExercise(exercise.id,exercise.exerciseName)} disabled={deletingExercise===exercise.id}>
                 {deletingExercise===exercise.id?<ActivityIndicator size="small" color={colors.danger}/>:<Ionicons name="trash-outline" size={19} color={colors.danger}/>}
               </Pressable>

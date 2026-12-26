@@ -100,6 +100,7 @@ function AppNavigator() {
                     <Stack.Screen name="workout/details" />
                     <Stack.Screen name="workout/start" />
                     <Stack.Screen name="workout/strength" />
+                    <Stack.Screen name="workout/templates" />
                     <Stack.Screen name="workout/run" />
                     <Stack.Screen name="workout/cycling" />
                     <Stack.Screen name="planner" />

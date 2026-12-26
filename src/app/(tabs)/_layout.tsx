@@ -407,7 +407,7 @@ function TabsContent() {
         ]}
       >
         <View style={styles.brandLockup} accessible accessibilityLabel="Apollo Ultra">
-          <Text style={[styles.brandName, { color: colors.text }]}>Apollo</Text>
+          <Text style={[styles.brandName, { color: colors.text, textAlign: 'right' }]}>Apollo</Text>
           <Image
             source={require('../../../assets/images/apollo-ultra-header.png')}
             style={styles.brandMark}
@@ -416,7 +416,7 @@ function TabsContent() {
             accessibilityElementsHidden
             importantForAccessibility="no"
           />
-          <Text style={[styles.brandName, { color: colors.text }]}>Ultra</Text>
+          <Text style={[styles.brandName, { color: colors.text, textAlign: 'left' }]}>Ultra</Text>
         </View>
       </View>
 
@@ -469,6 +469,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   appHeader: {
+    alignSelf: 'stretch',
     alignItems: 'center',
     paddingBottom: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    maxWidth: '100%',
+    width: '100%',
   },
   brandMark: {
     width: 28,
@@ -489,8 +490,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '800',
     letterSpacing: 0.4,
-    textAlign: 'center',
-    flexShrink: 1,
+    flex: 1,
   },
 
   tabBarLayer: {
