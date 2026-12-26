@@ -46,7 +46,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.screenTitle}>Profile</Text>
+        <ProfileIdentity />
         <View style={styles.sectionSelector}>
           {(['overview', 'progress'] as const).map((item) => (
             <Pressable
@@ -78,53 +78,14 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileOverview() {
-
-  const insets = useSafeAreaInsets();
-
-
-
+function ProfileIdentity() {
   const router = useRouter();
-
   const { profile } = useProfile();
-  const { start } = useTutorial();
-  const { currentWeight: currentWeightNumber, startingWeight, loading: weightLoading } = useProgress();
-
+  const { currentWeight: currentWeightNumber, loading: weightLoading } = useProgress();
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
-
-
-
-  const displayName =
-
-    profile?.displayName?.trim() || 'Not set';
-
-
-
-  const calorieTarget =
-
-    profile?.dailyCalorieTarget ?? 2200;
-
-
-
-  const proteinTarget =
-
-    profile?.proteinTarget ?? 180;
-
-
-
-  const carbTarget =
-
-    profile?.carbTarget ?? 190;
-
-
-
-  const fatTarget =
-
-    profile?.fatTarget ?? 80;
-
-
-
+  const fitnessGoal = profile?.fitnessGoal ?? 'Not set';
+  const goalWeightNumber = profile?.goalWeight ?? null;
   const height =
 
     profile?.heightInches === null ||
@@ -142,12 +103,6 @@ function ProfileOverview() {
           profile.heightInches % 12
 
         } in`;
-
-
-
-  const fitnessGoal =
-
-    profile?.fitnessGoal ?? 'Not set';
 
 
 
@@ -170,18 +125,6 @@ function ProfileOverview() {
       .map((part) => part[0]?.toUpperCase())
       .join('') || 'AU';
 
-  const goalWeightNumber =
-    profile?.goalWeight ?? null;
-
-  const weightRemaining =
-    currentWeightNumber !== null &&
-    goalWeightNumber !== null
-      ? Math.abs(
-          currentWeightNumber -
-            goalWeightNumber
-        )
-      : null;
-
   const goalDirection =
     currentWeightNumber !== null &&
     goalWeightNumber !== null
@@ -194,62 +137,12 @@ function ProfileOverview() {
           : 'Goal Reached'
       : fitnessGoal;
 
-  const goalProgress = getWeightGoalProgress(startingWeight, currentWeightNumber, goalWeightNumber);
-
   const activityDisplay =
     activityLevel === 'Not set'
       ? 'Activity not set'
       : activityLevel;
 
-  const settings = [
-    {
-      label: 'Personal Information',
-      icon: 'person-outline' as const,
-      onPress: () =>
-        router.push('/profile/edit'),
-    },
-    {
-      label: 'Fitness Goals',
-      icon: 'radio-button-on-outline' as const,
-      onPress: () =>
-        router.push('/profile/goals'),
-    },
-    {
-      label: 'Nutrition Settings',
-      icon: 'restaurant-outline' as const,
-      onPress: () =>
-        router.push('/profile/nutrition'),
-    },
-    {
-      label: 'App Tutorial',
-      icon: 'compass-outline' as const,
-      onPress: start,
-    },
-    {
-      label: 'Account Settings',
-      icon: 'settings-outline' as const,
-      onPress: () =>
-        router.push('/profile/account'),
-    },
-  ];
-
   return (
-    <ScrollView
-      style={styles.screen}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[
-        styles.container,
-        {
-          paddingTop:
-            spacing.md,
-          paddingBottom:
-            Math.max(
-              insets.bottom,
-              10
-            ) + 100,
-        },
-      ]}
-    >
       <AppCard>
         <Pressable
           style={styles.identityTop}
@@ -336,6 +229,132 @@ function ProfileOverview() {
           </View>
         </View>
       </AppCard>
+  );
+}
+
+function ProfileOverview() {
+
+  const insets = useSafeAreaInsets();
+
+
+
+  const router = useRouter();
+
+  const { profile } = useProfile();
+  const { start } = useTutorial();
+  const { currentWeight: currentWeightNumber, startingWeight, loading: weightLoading } = useProgress();
+
+  const { colors } = useAppearance();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+
+
+  const calorieTarget =
+
+    profile?.dailyCalorieTarget ?? 2200;
+
+
+
+  const proteinTarget =
+
+    profile?.proteinTarget ?? 180;
+
+
+
+  const carbTarget =
+
+    profile?.carbTarget ?? 190;
+
+
+
+  const fatTarget =
+
+    profile?.fatTarget ?? 80;
+
+
+
+  const fitnessGoal =
+
+    profile?.fitnessGoal ?? 'Not set';
+
+
+
+  const goalWeightNumber =
+    profile?.goalWeight ?? null;
+
+  const weightRemaining =
+    currentWeightNumber !== null &&
+    goalWeightNumber !== null
+      ? Math.abs(
+          currentWeightNumber -
+            goalWeightNumber
+        )
+      : null;
+
+  const goalDirection =
+    currentWeightNumber !== null &&
+    goalWeightNumber !== null
+      ? currentWeightNumber >
+        goalWeightNumber
+        ? 'Lose Weight'
+        : currentWeightNumber <
+            goalWeightNumber
+          ? 'Gain Weight'
+          : 'Goal Reached'
+      : fitnessGoal;
+
+  const goalProgress = getWeightGoalProgress(startingWeight, currentWeightNumber, goalWeightNumber);
+
+  const settings = [
+    {
+      label: 'Personal Information',
+      icon: 'person-outline' as const,
+      onPress: () =>
+        router.push('/profile/edit'),
+    },
+    {
+      label: 'Fitness Goals',
+      icon: 'radio-button-on-outline' as const,
+      onPress: () =>
+        router.push('/profile/goals'),
+    },
+    {
+      label: 'Nutrition Settings',
+      icon: 'restaurant-outline' as const,
+      onPress: () =>
+        router.push('/profile/nutrition'),
+    },
+    {
+      label: 'App Tutorial',
+      icon: 'compass-outline' as const,
+      onPress: start,
+    },
+    {
+      label: 'Account Settings',
+      icon: 'settings-outline' as const,
+      onPress: () =>
+        router.push('/profile/account'),
+    },
+  ];
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingTop:
+            spacing.md,
+          paddingBottom:
+            Math.max(
+              insets.bottom,
+              10
+            ) + 100,
+        },
+      ]}
+    >
+
 
       <AppCard>
         <Pressable
@@ -571,7 +590,7 @@ function createStyles(colors: ThemeColors) {
       paddingTop: spacing.md,
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.sm,
-      gap: spacing.md,
+      gap: spacing.sm,
       backgroundColor: colors.background,
     },
     sectionSelector: {
@@ -607,14 +626,6 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    screenTitle: {
-      color: colors.text,
-      fontSize: 34,
-      lineHeight: 37,
-      fontWeight: '800',
-      letterSpacing: -1.25,
-    },
-
     identityTop: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -622,15 +633,15 @@ function createStyles(colors: ThemeColors) {
     },
 
     avatarWrap: {
-      width: 72,
-      height: 72,
+      width: 56,
+      height: 56,
       position: 'relative',
     },
 
     avatar: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
       borderWidth: 2,
       borderColor:
         colors.primary,
@@ -706,7 +717,7 @@ function createStyles(colors: ThemeColors) {
     identityStats: {
       flexDirection: 'row',
       alignItems: 'stretch',
-      marginTop: spacing.lg,
+      marginTop: spacing.sm,
     },
 
     identityStat: {

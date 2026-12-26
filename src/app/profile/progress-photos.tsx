@@ -42,7 +42,7 @@ function ProgressPhotosGallery({ userId }: { userId: string }) {
   const mounted = useRef(false);
   const sequence = useRef(0);
   const mutation = useRef(false);
-  const scroll = useRef<ScrollView | null>(null);
+  const scroll = useRef<import('react-native').ScrollViewInstance | null>(null);
   const comparisonY = useRef(0);
 
   const refresh = useCallback(async (showLoading = true) => {

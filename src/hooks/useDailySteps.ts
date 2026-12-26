@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -50,7 +51,10 @@ export function useDailyStepGoal() {
 // Loaded only on native builds; web must not try to initialize a native module.
 function healthModule(): typeof import('@appeeky/expo-healthkit') | null {
   if (Platform.OS === 'web') return null;
-  try { return require('@appeeky/expo-healthkit'); }
+  try {
+    if (!requireOptionalNativeModule('ExpoHealthKit')) return null;
+    return require('@appeeky/expo-healthkit');
+  }
   catch { return null; }
 }
 

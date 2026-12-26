@@ -47,7 +47,7 @@ function AccountPlanner({ userId, initialDate, initialFilter }: { userId: string
   const lock = useRef(false);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<import('react-native').ScrollViewInstance>(null);
 
   const today = localPlanDate();
   const weekStart = mondayOf(selectedDate);

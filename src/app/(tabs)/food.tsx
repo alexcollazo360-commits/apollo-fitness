@@ -32,8 +32,6 @@ import {
 } from '../../constants/theme';
 
 import {
-  DayHistoryItem,
-  MealHistoryDay,
   MealType,
   RecentRecipeHistoryItem,
   useFood,
@@ -79,11 +77,8 @@ export default function FoodScreen() {
     foodEntries,
     addFoodEntry,
     deleteFoodEntry,
-    getMealHistory,
-    copyMealFromDate,
     getRecentRecipeHistory,
     getDayHistory,
-    copyDayFromDate,
   } = useFood();
 
   const {
@@ -100,70 +95,7 @@ export default function FoodScreen() {
     calculatePerServing,
   } = useRecipes();
 
-  const [
-    copyMeal,
-    setCopyMeal,
-  ] =
-    useState<MealType | null>(
-      null
-    );
-
-  const [
-    mealHistory,
-    setMealHistory,
-  ] = useState<
-    MealHistoryDay[]
-  >([]);
-
-  const [
-    historyLoading,
-    setHistoryLoading,
-  ] = useState(false);
-
-  const [
-    copyingDate,
-    setCopyingDate,
-  ] = useState<
-    string | null
-  >(null);
-
-  const [
-    copyMessage,
-    setCopyMessage,
-  ] = useState<
-    string | null
-  >(null);
-
-  const [
-    showCopyDay,
-    setShowCopyDay,
-  ] = useState(false);
-
-  const [
-    dayHistory,
-    setDayHistory,
-  ] = useState<
-    DayHistoryItem[]
-  >([]);
-
-  const [
-    dayHistoryLoading,
-    setDayHistoryLoading,
-  ] = useState(false);
-
-  const [
-    copyingDayDate,
-    setCopyingDayDate,
-  ] = useState<
-    string | null
-  >(null);
-
-  const [
-    dayCopyMessage,
-    setDayCopyMessage,
-  ] = useState<
-    string | null
-  >(null);
+  const [showFoodLog, setShowFoodLog] = useState(false);
 
   const [
     deletingRecipeId,
@@ -591,176 +523,6 @@ export default function FoodScreen() {
     );
   }
 
-  async function openCopyMeal(
-    meal: MealType
-  ) {
-    setCopyMeal(meal);
-
-    setMealHistory([]);
-
-    setCopyMessage(null);
-
-    setHistoryLoading(true);
-
-    const history =
-      await getMealHistory(
-        meal
-      );
-
-    setMealHistory(
-      history
-    );
-
-    setHistoryLoading(
-      false
-    );
-  }
-
-  function closeCopyMeal() {
-    if (copyingDate) {
-      return;
-    }
-
-    setCopyMeal(null);
-
-    setMealHistory([]);
-
-    setCopyMessage(null);
-  }
-
-  async function handleCopyMeal(
-    historyDay: MealHistoryDay
-  ) {
-    if (
-      !copyMeal ||
-      copyingDate
-    ) {
-      return;
-    }
-
-    setCopyingDate(
-      historyDay.loggedDate
-    );
-
-    setCopyMessage(null);
-
-    const copiedCount =
-      await copyMealFromDate(
-        historyDay.loggedDate,
-        copyMeal
-      );
-
-    setCopyingDate(null);
-
-    if (
-      copiedCount === null
-    ) {
-      setCopyMessage(
-        'Apollo could not copy this meal. Please try again.'
-      );
-
-      return;
-    }
-
-    if (
-      copiedCount === 0
-    ) {
-      setCopyMessage(
-        'No foods were found for that meal.'
-      );
-
-      return;
-    }
-
-    setCopyMeal(null);
-
-    setMealHistory([]);
-
-    setCopyMessage(null);
-  }
-
-  async function openCopyDay() {
-    setShowCopyDay(true);
-
-    setDayHistory([]);
-
-    setDayCopyMessage(null);
-
-    setDayHistoryLoading(
-      true
-    );
-
-    const history =
-      await getDayHistory();
-
-    setDayHistory(
-      history
-    );
-
-    setDayHistoryLoading(
-      false
-    );
-  }
-
-  function closeCopyDay() {
-    if (copyingDayDate) {
-      return;
-    }
-
-    setShowCopyDay(false);
-
-    setDayHistory([]);
-
-    setDayCopyMessage(null);
-  }
-
-  async function handleCopyDay(
-    historyDay: DayHistoryItem
-  ) {
-    if (copyingDayDate) {
-      return;
-    }
-
-    setCopyingDayDate(
-      historyDay.loggedDate
-    );
-
-    setDayCopyMessage(null);
-
-    const copiedCount =
-      await copyDayFromDate(
-        historyDay.loggedDate
-      );
-
-    setCopyingDayDate(null);
-
-    if (
-      copiedCount === null
-    ) {
-      setDayCopyMessage(
-        'Apollo could not copy this day. Please try again.'
-      );
-
-      return;
-    }
-
-    if (
-      copiedCount === 0
-    ) {
-      setDayCopyMessage(
-        'No foods were found for that day.'
-      );
-
-      return;
-    }
-
-    setShowCopyDay(false);
-
-    setDayHistory([]);
-
-    setDayCopyMessage(null);
-  }
-
   useEffect(() => {
     let mounted = true;
 
@@ -898,59 +660,6 @@ export default function FoodScreen() {
     loggedDateSet.add(todayDateKey);
   }
 
-  function formatHistoryDate(
-    dateString: string
-  ) {
-    const [
-      year,
-      month,
-      day,
-    ] = dateString
-      .split('-')
-      .map(Number);
-
-    const date =
-      new Date(
-        year,
-        month - 1,
-        day
-      );
-
-    const yesterday =
-      new Date();
-
-    yesterday.setHours(
-      0,
-      0,
-      0,
-      0
-    );
-
-    yesterday.setDate(
-      yesterday.getDate() - 1
-    );
-
-    if (
-      date.getFullYear() ===
-        yesterday.getFullYear() &&
-      date.getMonth() ===
-        yesterday.getMonth() &&
-      date.getDate() ===
-        yesterday.getDate()
-    ) {
-      return 'Yesterday';
-    }
-
-    return date.toLocaleDateString(
-      undefined,
-      {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      }
-    );
-  }
-
   return (
     <>
       <ScrollView
@@ -1019,8 +728,6 @@ export default function FoodScreen() {
             })}
           </View>
         </View>
-
-        <PlannerCard filter="meal" />
 
         <AppCard>
           <View
@@ -1321,150 +1028,20 @@ export default function FoodScreen() {
               targets...
             </Text>
           )}
-        </AppCard>
-        <AppCard>
-          <View style={styles.recipeHeader}>
-            <View style={styles.recipeHeaderText}>
-              <Text style={styles.cardTitle}>
-                Recent Recipes
-              </Text>
-              <Text style={styles.secondaryText}>
-                Quickly log recipes you&apos;ve used before.
-              </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showFoodLog }}
+            onPress={() => setShowFoodLog((previous) => !previous)}
+            style={styles.foodLogToggle}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.foodLogTitle}>Today's food log</Text>
+              <Text style={styles.secondaryText}>{foodEntries.length} {foodEntries.length === 1 ? 'item' : 'items'} logged</Text>
             </View>
-
-            <View style={styles.recipeHeaderActions}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.viewRecipesButton,
-                  pressed && styles.pressed,
-                ]}
-                onPress={handleViewRecipes}
-              >
-                <Text style={styles.viewRecipesButtonText}>
-                  View All
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.createRecipeButton,
-                  pressed && styles.pressed,
-                ]}
-                onPress={handleCreateRecipe}
-              >
-                <Text style={styles.createRecipeButtonText}>
-                  + Create
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {recentRecipesLoading ||
-          recipesLoading ||
-          curatedLoading ? (
-            <View style={styles.recipeLoading}>
-              <ActivityIndicator
-                size="small"
-                color={colors.primary}
-              />
-              <Text style={styles.secondaryText}>
-                Loading recent recipes...
-              </Text>
-            </View>
-          ) : recentRecipes.length === 0 ? (
-            <View style={styles.emptyRecipes}>
-              <Text style={styles.emptyTitle}>
-                No recent recipes
-              </Text>
-              <Text style={styles.secondaryText}>
-                Recipes you log will appear here for quick access.
-              </Text>
-            </View>
-          ) : (
-            <>
-              {recentRecipes.map(
-                ({ recipe, source }) => {
-                  const perServing =
-                    calculatePerServing(recipe);
-
-                  return (
-                    <View
-                      key={`${source}:${recipe.id}`}
-                      style={styles.recipeCard}
-                    >
-                      <View style={styles.recipeCardTop}>
-                        <View style={styles.recipeInfo}>
-                          <Text style={styles.recipeName}>
-                            {recipe.name}
-                          </Text>
-                          <Text style={styles.recipeServingText}>
-                            {source === 'apollo'
-                              ? 'Apollo Recipe'
-                              : 'My Recipe'}{' '}
-                            · {recipe.servings}{' '}
-                            {recipe.servings === 1
-                              ? 'serving'
-                              : 'servings'}
-                          </Text>
-                        </View>
-
-                        <View style={styles.recipeCaloriesArea}>
-                          <Text style={styles.recipeCalories}>
-                            {perServing.calories}
-                          </Text>
-                          <Text style={styles.recipeCaloriesLabel}>
-                            kcal / serving
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.recipeMacroRow}>
-                        <Text style={styles.recipeMacroText}>
-                          P {perServing.protein}g
-                        </Text>
-                        <Text style={styles.recipeMacroText}>
-                          C {perServing.carbs}g
-                        </Text>
-                        <Text style={styles.recipeMacroText}>
-                          F {perServing.fat}g
-                        </Text>
-                      </View>
-
-                      <View style={styles.recipeActions}>
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.logRecipeButton,
-                            pressed && styles.pressed,
-                          ]}
-                          onPress={() =>
-                            openLogRecipe(recipe)
-                          }
-                        >
-                          <Text style={styles.logRecipeButtonText}>
-                            Log Again
-                          </Text>
-                        </Pressable>
-
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.viewRecipesButton,
-                            pressed && styles.pressed,
-                          ]}
-                          onPress={handleViewRecipes}
-                        >
-                          <Text style={styles.viewRecipesButtonText}>
-                            Recipe Library
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  );
-                }
-              )}
-            </>
-          )}
-        </AppCard>
+            <Ionicons name={showFoodLog ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
+          </Pressable>
+          {showFoodLog && (
+            <View style={styles.foodLogList}>
         {mealSections.map(
           (meal) => {
             const mealEntries =
@@ -1486,9 +1063,7 @@ export default function FoodScreen() {
               );
 
             return (
-              <AppCard
-                key={meal}
-              >
+              <View key={meal} style={styles.mealLogGroup}>
                 <View
                   style={
                     styles.cardHeader
@@ -1521,27 +1096,13 @@ export default function FoodScreen() {
                   </View>
 
                   <Pressable
-                    style={({
-                      pressed,
-                    }) => [
-                      styles.copyMealButton,
-
-                      pressed &&
-                        styles.pressed,
-                    ]}
-                    onPress={() =>
-                      openCopyMeal(
-                        meal
-                      )
-                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add food to ${meal}`}
+                    onPress={() => router.push({ pathname: '/food/add', params: { meal } })}
+                    style={styles.mealLogAdd}
                   >
-                    <Text
-                      style={
-                        styles.copyMealButtonText
-                      }
-                    >
-                      Copy Previous
-                    </Text>
+                    <Ionicons name="add" size={18} color={colors.primary} />
+                    <Text style={styles.mealLogAddText}>Add</Text>
                   </Pressable>
                 </View>
 
@@ -1706,10 +1267,136 @@ export default function FoodScreen() {
                     )
                   )
                 )}
-              </AppCard>
+              </View>
             );
           }
         )}
+            </View>
+          )}
+        </AppCard>
+
+        <PlannerCard filter="meal" />
+
+        <AppCard>
+          <View style={styles.recipeHeader}>
+            <View style={styles.recipeHeaderText}>
+              <Text style={styles.cardTitle}>Recipes</Text>
+              <Text style={styles.secondaryText}>Browse or create your recipes.</Text>
+            </View>
+            <View style={styles.recipeHeaderActions}>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.viewRecipesButton, pressed && styles.pressed]}
+                onPress={handleViewRecipes}
+              >
+                <Text style={styles.viewRecipesButtonText}>View All</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.createRecipeButton, pressed && styles.pressed]}
+                onPress={handleCreateRecipe}
+              >
+                <Text style={styles.createRecipeButtonText}>+ Create</Text>
+              </Pressable>
+            </View>
+          </View>
+        </AppCard>
+
+        <AppCard>
+          <Text style={styles.cardTitle}>Recently Logged Recipes</Text>
+          {recentRecipesLoading ||
+          recipesLoading ||
+          curatedLoading ? (
+            <View style={styles.recipeLoading}>
+              <ActivityIndicator
+                size="small"
+                color={colors.primary}
+              />
+              <Text style={styles.secondaryText}>
+                Loading recent recipes...
+              </Text>
+            </View>
+          ) : recentRecipes.length === 0 ? (
+            <View style={styles.emptyRecipes}>
+              <Text style={styles.emptyTitle}>
+                No recent recipes
+              </Text>
+              <Text style={styles.secondaryText}>
+                Recipes you log will appear here for quick access.
+              </Text>
+            </View>
+          ) : (
+            <>
+              {recentRecipes.map(
+                ({ recipe, source }) => {
+                  const perServing =
+                    calculatePerServing(recipe);
+
+                  return (
+                    <View
+                      key={`${source}:${recipe.id}`}
+                      style={styles.recipeCard}
+                    >
+                      <View style={styles.recipeCardTop}>
+                        <View style={styles.recipeInfo}>
+                          <Text style={styles.recipeName}>
+                            {recipe.name}
+                          </Text>
+                          <Text style={styles.recipeServingText}>
+                            {source === 'apollo'
+                              ? 'Apollo Recipe'
+                              : 'My Recipe'}{' '}
+                            · {recipe.servings}{' '}
+                            {recipe.servings === 1
+                              ? 'serving'
+                              : 'servings'}
+                          </Text>
+                        </View>
+
+                        <View style={styles.recipeCaloriesArea}>
+                          <Text style={styles.recipeCalories}>
+                            {perServing.calories}
+                          </Text>
+                          <Text style={styles.recipeCaloriesLabel}>
+                            kcal / serving
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.recipeMacroRow}>
+                        <Text style={styles.recipeMacroText}>
+                          P {perServing.protein}g
+                        </Text>
+                        <Text style={styles.recipeMacroText}>
+                          C {perServing.carbs}g
+                        </Text>
+                        <Text style={styles.recipeMacroText}>
+                          F {perServing.fat}g
+                        </Text>
+                      </View>
+
+                      <View style={styles.recipeActions}>
+                        <Pressable
+                          style={({ pressed }) => [
+                            styles.logRecipeButton,
+                            pressed && styles.pressed,
+                          ]}
+                          onPress={() =>
+                            openLogRecipe(recipe)
+                          }
+                        >
+                          <Text style={styles.logRecipeButtonText}>
+                            Log Again
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                }
+              )}
+            </>
+          )}
+        </AppCard>
       </ScrollView>
 
       <Modal
@@ -1933,484 +1620,6 @@ export default function FoodScreen() {
         </View>
       </Modal>
 
-      <Modal
-        visible={
-          Boolean(copyMeal)
-        }
-        transparent
-        animationType="fade"
-        onRequestClose={
-          closeCopyMeal
-        }
-      >
-        <View
-          style={
-            styles.modalBackdrop
-          }
-        >
-          <View
-            style={
-              styles.modalCard
-            }
-          >
-            <Text
-              style={
-                styles.modalEyebrow
-              }
-            >
-              COPY PREVIOUS MEAL
-            </Text>
-
-            <Text
-              style={
-                styles.modalTitle
-              }
-            >
-              {copyMeal}
-            </Text>
-
-            <Text
-              style={
-                styles.modalSubtitle
-              }
-            >
-              Choose a previous day
-              to copy into today.
-            </Text>
-
-            {historyLoading ? (
-              <View
-                style={
-                  styles.loadingRow
-                }
-              >
-                <ActivityIndicator
-                  size="small"
-                  color={
-                    colors.primary
-                  }
-                />
-
-                <Text
-                  style={
-                    styles.secondaryText
-                  }
-                >
-                  Loading previous
-                  meals...
-                </Text>
-              </View>
-            ) : mealHistory.length >
-              0 ? (
-              <ScrollView
-                style={
-                  styles.historyList
-                }
-                contentContainerStyle={
-                  styles.historyListContent
-                }
-              >
-                {mealHistory.map(
-                  (
-                    historyDay
-                  ) => {
-                    const isCopying =
-                      copyingDate ===
-                      historyDay.loggedDate;
-
-                    return (
-                      <Pressable
-                        key={
-                          historyDay.loggedDate
-                        }
-                        style={({
-                          pressed,
-                        }) => [
-                          styles.historyDay,
-
-                          pressed &&
-                            !copyingDate &&
-                            styles.pressed,
-
-                          isCopying &&
-                            styles.disabled,
-                        ]}
-                        onPress={() =>
-                          handleCopyMeal(
-                            historyDay
-                          )
-                        }
-                        disabled={
-                          Boolean(
-                            copyingDate
-                          )
-                        }
-                      >
-                        <View
-                          style={
-                            styles.historyDayTop
-                          }
-                        >
-                          <Text
-                            style={
-                              styles.historyDayDate
-                            }
-                          >
-                            {formatHistoryDate(
-                              historyDay.loggedDate
-                            )}
-                          </Text>
-
-                          <Text
-                            style={
-                              styles.historyDayCalories
-                            }
-                          >
-                            {
-                              historyDay.calories
-                            }{' '}
-                            kcal
-                          </Text>
-                        </View>
-
-                        <Text
-                          style={
-                            styles.historyDayFoods
-                          }
-                          numberOfLines={
-                            2
-                          }
-                        >
-                          {historyDay.entryCount}{' '}
-                          {historyDay.entryCount ===
-                          1
-                            ? 'item'
-                            : 'items'}
-                        </Text>
-
-                        <Text
-                          style={
-                            styles.historyDayAction
-                          }
-                        >
-                          {isCopying
-                            ? 'Copying...'
-                            : `Copy ${historyDay.entryCount} ${
-                                historyDay.entryCount ===
-                                1
-                                  ? 'item'
-                                  : 'items'
-                              }`}
-                        </Text>
-                      </Pressable>
-                    );
-                  }
-                )}
-              </ScrollView>
-            ) : (
-              <View
-                style={
-                  styles.emptyHistory
-                }
-              >
-                <Text
-                  style={
-                    styles.emptyTitle
-                  }
-                >
-                  No previous{' '}
-                  {copyMeal?.toLowerCase()}{' '}
-                  meals
-                </Text>
-
-                <Text
-                  style={
-                    styles.secondaryText
-                  }
-                >
-                  Once you log this
-                  meal on another day,
-                  it will appear here.
-                </Text>
-              </View>
-            )}
-
-            {copyMessage ? (
-              <View
-                style={
-                  styles.errorBox
-                }
-              >
-                <Text
-                  style={
-                    styles.errorText
-                  }
-                >
-                  {copyMessage}
-                </Text>
-              </View>
-            ) : null}
-
-            <Pressable
-              style={
-                styles.cancelButton
-              }
-              onPress={
-                closeCopyMeal
-              }
-              disabled={
-                Boolean(
-                  copyingDate
-                )
-              }
-            >
-              <Text
-                style={
-                  styles.cancelButtonText
-                }
-              >
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={showCopyDay}
-        transparent
-        animationType="fade"
-        onRequestClose={
-          closeCopyDay
-        }
-      >
-        <View
-          style={
-            styles.modalBackdrop
-          }
-        >
-          <View
-            style={
-              styles.modalCard
-            }
-          >
-            <Text
-              style={
-                styles.modalEyebrow
-              }
-            >
-              COPY PREVIOUS DAY
-            </Text>
-
-            <Text
-              style={
-                styles.modalTitle
-              }
-            >
-              Copy an entire day
-            </Text>
-
-            <Text
-              style={
-                styles.modalSubtitle
-              }
-            >
-              Breakfast, lunch,
-              dinner, and snacks will
-              be copied into today.
-            </Text>
-
-            {dayHistoryLoading ? (
-              <View
-                style={
-                  styles.loadingRow
-                }
-              >
-                <ActivityIndicator
-                  size="small"
-                  color={
-                    colors.primary
-                  }
-                />
-
-                <Text
-                  style={
-                    styles.secondaryText
-                  }
-                >
-                  Loading previous
-                  days...
-                </Text>
-              </View>
-            ) : dayHistory.length >
-              0 ? (
-              <ScrollView
-                style={
-                  styles.historyList
-                }
-                contentContainerStyle={
-                  styles.historyListContent
-                }
-              >
-                {dayHistory.map(
-                  (
-                    historyDay
-                  ) => {
-                    const isCopying =
-                      copyingDayDate ===
-                      historyDay.loggedDate;
-
-                    return (
-                      <Pressable
-                        key={
-                          historyDay.loggedDate
-                        }
-                        style={({
-                          pressed,
-                        }) => [
-                          styles.historyDay,
-
-                          pressed &&
-                            !copyingDayDate &&
-                            styles.pressed,
-
-                          isCopying &&
-                            styles.disabled,
-                        ]}
-                        onPress={() =>
-                          handleCopyDay(
-                            historyDay
-                          )
-                        }
-                        disabled={
-                          Boolean(
-                            copyingDayDate
-                          )
-                        }
-                      >
-                        <View
-                          style={
-                            styles.historyDayInfo
-                          }
-                        >
-                          <Text
-                            style={
-                              styles.historyDayTitle
-                            }
-                          >
-                            {formatHistoryDate(
-                              historyDay.loggedDate
-                            )}
-                          </Text>
-
-                          <Text
-                            style={
-                              styles.historyDayDetails
-                            }
-                          >
-                            {
-                              historyDay.entryCount
-                            }{' '}
-                            {historyDay.entryCount ===
-                            1
-                              ? 'food'
-                              : 'foods'}{' '}
-                            ·{' '}
-                            {
-                              historyDay.mealCount
-                            }{' '}
-                            {historyDay.mealCount ===
-                            1
-                              ? 'meal'
-                              : 'meals'}{' '}
-                            ·{' '}
-                            {
-                              historyDay.calories
-                            }{' '}
-                            kcal
-                          </Text>
-                        </View>
-
-                        <Text
-                          style={
-                            styles.historyDayAction
-                          }
-                        >
-                          {isCopying
-                            ? 'Copying...'
-                            : 'Copy Day'}
-                        </Text>
-                      </Pressable>
-                    );
-                  }
-                )}
-              </ScrollView>
-            ) : (
-              <View
-                style={
-                  styles.emptyHistory
-                }
-              >
-                <Text
-                  style={
-                    styles.emptyHistoryTitle
-                  }
-                >
-                  No previous days
-                </Text>
-
-                <Text
-                  style={
-                    styles.secondaryText
-                  }
-                >
-                  Log food on another
-                  day and it will
-                  appear here.
-                </Text>
-              </View>
-            )}
-
-            {dayCopyMessage && (
-              <View
-                style={
-                  styles.errorBox
-                }
-              >
-                <Text
-                  style={
-                    styles.errorText
-                  }
-                >
-                  {dayCopyMessage}
-                </Text>
-              </View>
-            )}
-
-            <Pressable
-              style={
-                styles.cancelButton
-              }
-              onPress={
-                closeCopyDay
-              }
-              disabled={
-                Boolean(
-                  copyingDayDate
-                )
-              }
-            >
-              <Text
-                style={
-                  styles.cancelButtonText
-                }
-              >
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }
@@ -2432,38 +1641,15 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    copyDayButton: {
-      backgroundColor:
-        colors.surface,
+    foodLogToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+    foodLogTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+    foodLogList: { gap: spacing.md, paddingTop: spacing.sm },
+    mealLogGroup: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.sm },
+    mealLogAdd: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44, paddingHorizontal: spacing.sm },
+    mealLogAddText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
 
-      borderColor:
-        colors.primary,
 
-      borderWidth: 1,
 
-      borderRadius: 12,
-
-      padding: spacing.md,
-
-      gap: spacing.xs,
-    },
-
-    copyDayButtonText: {
-      color: colors.primary,
-
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '700',
-    },
-
-    copyDayButtonSubtext: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-    },
 
     cardTitle: {
       color: colors.text,
@@ -3168,29 +2354,7 @@ function createStyles(colors: ThemeColors) {
       fontWeight: '600',
     },
 
-    copyMealButton: {
-      borderColor:
-        colors.primary,
 
-      borderWidth: 1,
-
-      borderRadius: 10,
-
-      paddingHorizontal:
-        spacing.sm,
-
-      paddingVertical:
-        spacing.xs,
-    },
-
-    copyMealButtonText: {
-      color: colors.primary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '700',
-    },
 
 
     nutritionDashboard: {
@@ -3673,110 +2837,16 @@ function createStyles(colors: ThemeColors) {
         spacing.md,
     },
 
-    historyList: {
-      maxHeight: 360,
-    },
 
-    historyListContent: {
-      gap: spacing.sm,
-    },
 
-    historyDay: {
-      backgroundColor:
-        colors.surfaceSecondary,
 
-      borderColor:
-        colors.border,
 
-      borderWidth: 1,
 
-      borderRadius: 12,
 
-      padding: spacing.md,
 
-      flexDirection: 'row',
 
-      justifyContent:
-        'space-between',
 
-      alignItems: 'center',
 
-      gap: spacing.md,
-    },
-
-    historyDayInfo: {
-      flex: 1,
-
-      gap: spacing.xs,
-    },
-
-    historyDayTitle: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '600',
-    },
-
-    historyDayDetails: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-    },
-
-    historyDayTop: {
-      width: '100%',
-
-      flexDirection: 'row',
-
-      justifyContent:
-        'space-between',
-
-      alignItems: 'center',
-
-      gap: spacing.sm,
-    },
-
-    historyDayDate: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '600',
-    },
-
-    historyDayCalories: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '600',
-    },
-
-    historyDayFoods: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      lineHeight: 18,
-    },
-
-    historyDayAction: {
-      color: colors.primary,
-
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '700',
-    },
 
     emptyHistory: {
       paddingVertical:

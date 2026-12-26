@@ -40,7 +40,8 @@ type ApolloTabBarProps = Parameters<
 function ApolloTabBar({
   state,
   descriptors,
-  navigation,
+  emitter,
+  navigateToTab,
 }: ApolloTabBarProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -91,31 +92,17 @@ function ApolloTabBar({
 
   const capsuleWidth = Math.min(screenWidth * 0.94, 480);
 
+  const hasActiveWorkout = !!activeWorkout && !activeWorkout.completedAt;
   const quickActions = [
     {
-      label: 'Log Food',
+      label: hasActiveWorkout ? 'Resume Workout' : 'Start Workout',
+      icon: 'barbell-outline',
+      onPress: () => router.push(hasActiveWorkout ? '/workout/strength' : '/workout/start'),
+    },
+    {
+      label: 'Log Meal',
       icon: 'restaurant-outline',
       onPress: () => router.push('/food/add'),
-    },
-    {
-      label: activeWorkout ? 'Resume Workout' : 'Start Workout',
-      icon: 'barbell-outline',
-      onPress: () => router.push(activeWorkout ? '/workout/strength' : '/workout/start'),
-    },
-    {
-      label: 'Start Run',
-      icon: 'walk-outline',
-      onPress: () => router.push('/workout/run'),
-    },
-    {
-      label: 'Start Cycling',
-      icon: 'bicycle-outline',
-      onPress: () => router.push('/workout/cycling' as Href),
-    },
-    {
-      label: 'Progress Photo',
-      icon: 'camera-outline',
-      onPress: () => router.push('/profile/progress-photos' as Href),
     },
     {
       label: 'Log Weight',
@@ -125,6 +112,11 @@ function ApolloTabBar({
         setWeightError('');
         setWeightVisible(true);
       },
+    },
+    {
+      label: 'Progress Photo',
+      icon: 'camera-outline',
+      onPress: () => router.push('/profile/progress-photos' as Href),
     },
   ] as const;
 
@@ -151,19 +143,19 @@ function ApolloTabBar({
       : colors.textSecondary;
 
     const onPress = () => {
-      const event = navigation.emit({
+      const event = emitter.emit({
         type: 'tabPress',
         target: route.key,
         canPreventDefault: true,
       });
 
       if (event.defaultPrevented) return;
-      if (!isFocused) navigation.navigate(route.name, route.params);
+      if (!isFocused) navigateToTab(route.key);
       advance(tutorialTarget);
     };
 
     const onLongPress = () => {
-      navigation.emit({
+      emitter.emit({
         type: 'tabLongPress',
         target: route.key,
       });
@@ -407,14 +399,15 @@ function TabsContent() {
         style={[
           styles.appHeader,
           {
-            paddingTop: insets.top + spacing.sm,
+            paddingTop: insets.top + spacing.xs,
             paddingHorizontal: Math.max(insets.left, insets.right) + spacing.md,
             backgroundColor: colors.background,
             borderBottomColor: colors.border,
           },
         ]}
       >
-        <View style={styles.brandLockup}>
+        <View style={styles.brandLockup} accessible accessibilityLabel="Apollo Ultra">
+          <Text style={[styles.brandName, { color: colors.text }]}>Apollo</Text>
           <Image
             source={require('../../../assets/images/apollo-ultra-header.png')}
             style={styles.brandMark}
@@ -423,13 +416,8 @@ function TabsContent() {
             accessibilityElementsHidden
             importantForAccessibility="no"
           />
-          <Text style={[styles.brandName, { color: colors.text }]}>
-            APOLLO ULTRA
-          </Text>
+          <Text style={[styles.brandName, { color: colors.text }]}>Ultra</Text>
         </View>
-        <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
-          TRACK TODAY. BUILD TOMORROW.
-        </Text>
       </View>
 
       <Tabs
@@ -482,35 +470,27 @@ const styles = StyleSheet.create({
   },
   appHeader: {
     alignItems: 'center',
-    gap: 4,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   brandLockup: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     maxWidth: '100%',
   },
   brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 7,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
   },
   brandName: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 2,
+    letterSpacing: 0.4,
     textAlign: 'center',
     flexShrink: 1,
-  },
-  brandTagline: {
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.75,
-    textAlign: 'center',
   },
 
   tabBarLayer: {

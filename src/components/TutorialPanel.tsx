@@ -20,9 +20,9 @@ type Measured = { step: TutorialStep; rect: Rect };
 const content: Record<TutorialStep, { title: string; description: string; action: string }> = {
   home: { title: 'Welcome to Apollo Ultra', description: 'Home brings your daily activity, nutrition and progress together.', action: 'Open Home' },
   food: { title: 'Track your nutrition', description: 'Food shows your meal log, recipes and daily nutrition overview.', action: 'Open Food' },
-  add: { title: 'Quick actions', description: 'The plus button opens shortcuts for logging food, workouts and more. No entries are required during the tour.', action: 'Open quick actions' },
+  add: { title: 'Quick actions', description: 'The plus button opens Start Workout, Log Meal, Log Weight and Progress Photo. No entries are required during the tour.', action: 'Open quick actions' },
   workout: { title: 'Your workout space', description: 'Find strength sessions, runs, rides and workout history here.', action: 'Open Workouts' },
-  profile: { title: 'Make Apollo Ultra yours', description: 'Find your personal information, goals and account settings in Profile.', action: 'Open Profile' },
+  profile: { title: 'Make Apollo Ultra yours', description: 'Your profile summary stays above Overview and Progress, with personal information and account settings below.', action: 'Open Profile' },
   progress: { title: 'Explore your progress', description: 'Switch to Progress to see your activity history and trends.', action: 'Open Progress' },
   overview: { title: 'Your account overview', description: 'Return to Overview to find Fitness Goals, Nutrition Settings and other preferences.', action: 'Open Overview' },
   finish: { title: 'You’re ready to go', description: 'Come back to this tour anytime in Profile → Settings → App Tutorial.', action: 'Finish tour' },
@@ -41,7 +41,7 @@ export default function TutorialPanel() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const segments = useSegments();
-  const overlay = useRef<View>(null);
+  const overlay = useRef<import('react-native').ViewInstance>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
