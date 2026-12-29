@@ -1,5 +1,6 @@
 import { type Href, Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppearanceProvider, useAppearance } from '../context/AppearanceContext';
@@ -15,9 +16,9 @@ import ReminderLifecycle from '../components/ReminderLifecycle';
 
 function AppNavigator() {
   const router = useRouter();
-  const segments = useSegments();
+  const segments: readonly string[] = useSegments();
   const navigation = useRootNavigationState();
-  const { colors } = useAppearance();
+  const { colors, resolvedAppearance } = useAppearance();
   const { session, profile, ageBand, loading, refreshProfile } = useProfile();
   const signedIn = !!session?.user.id;
   const profileReady = signedIn && profile?.id === session?.user.id;
@@ -58,13 +59,14 @@ function AppNavigator() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style={resolvedAppearance === 'dark' ? 'light' : 'dark'} />
       <OnboardingDraftProvider key={(session?.user.id ?? 'guest') + ':' + (onboardingComplete || teen ? 'complete' : 'setup')}>
       <RecipeProvider key={(session?.user.id ?? 'guest') + ':' + (ageBand ?? 'checking')}>
         <FoodProvider>
           <WorkoutProvider>
             <RunProvider>
               <ProgressProvider>
-                <Stack screenOptions={{ headerShown: false }}>
+                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="reset-password" options={{ gestureEnabled: false }} />
                   <Stack.Screen name="legal/privacy" />

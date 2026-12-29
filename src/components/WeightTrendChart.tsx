@@ -814,7 +814,7 @@ function createStyles(colors: ThemeColors) {
     },
 
     rangeButtonTextSelected: {
-      color: "#07130B",
+      color: colors.onPrimary,
     },
 
     emptyContainer: {

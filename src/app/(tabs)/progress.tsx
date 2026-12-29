@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect } from 'expo-router';
 import { useMemo, useState } from 'react';
 
@@ -12,8 +13,6 @@ import {
 
   Pressable,
 
-  ScrollView,
-
   StyleSheet,
 
   Text,
@@ -25,7 +24,6 @@ import {
 
 
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 
@@ -34,7 +32,6 @@ import DateTimeField from '../../components/DateTimeField';
 import AchievementCard from '../../components/AchievementCard';
 
 import WeightTrendChart from '../../components/WeightTrendChart';
-import { useDailySteps } from '../../hooks/useDailySteps';
 
 import WorkoutActivityChart from '../../components/WorkoutActivityChart';
 
@@ -596,8 +593,6 @@ export function ProgressScreen() {
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const insets = useSafeAreaInsets();
-  const { steps: dailySteps, history: stepHistory, goal: stepGoal, status: stepStatus, loading: stepsLoading, connect: connectSteps, refresh: refreshSteps } = useDailySteps();
 
   const {
 
@@ -608,8 +603,6 @@ export function ProgressScreen() {
     currentWeight,
 
     startingWeight,
-
-    addWeightEntry,
 
     updateWeightEntry,
 
@@ -643,35 +636,7 @@ export function ProgressScreen() {
 
 
 
-  const [
-
-    weight,
-
-    setWeight,
-
-  ] = useState('');
-
-
-
-  const [
-
-    weightDate,
-
-    setWeightDate,
-
-  ] = useState(today);
-
-
-
-  const [
-
-    saving,
-
-    setSaving,
-
-  ] = useState(false);
-
-
+  const [showWeightHistory, setShowWeightHistory] = useState(false);
 
   const [
 
@@ -1347,121 +1312,6 @@ export function ProgressScreen() {
     }
   }
 
-  async function handleAddWeight() {
-    if (saving) return;
-
-    const parsedWeight =
-
-      Number(weight);
-
-
-
-    if (
-
-      !Number.isFinite(parsedWeight) ||
-
-      parsedWeight <= 0
-
-    ) {
-
-      showWeightMessage(
-
-        'Invalid Weight',
-
-        'Enter a valid weight greater than zero.'
-
-      );
-
-
-
-      return;
-
-    }
-
-
-
-    if (
-
-      !isValidDateString(
-
-        weightDate
-
-      )
-
-    ) {
-
-      showWeightMessage(
-
-        'Invalid Date',
-
-        'Choose a valid date.'
-
-      );
-
-
-
-      return;
-
-    }
-
-
-
-    if (
-
-      weightDate > today
-
-    ) {
-
-      showWeightMessage(
-
-        'Invalid Date',
-
-        'Weight entries cannot be logged for a future date.'
-
-      );
-
-
-
-      return;
-
-    }
-
-
-
-    setSaving(true);
-
-
-
-    try {
-
-      await addWeightEntry(
-
-        parsedWeight,
-
-        weightDate
-
-      );
-
-
-
-      setWeight('');
-
-
-
-      setWeightDate(today);
-
-    } catch {
-      showWeightMessage('Unable to save weight', 'Your entry could not be saved. Please try again.');
-    } finally {
-
-      setSaving(false);
-
-    }
-
-  }
-
-
-
   function startEditing(
 
     entryId: string,
@@ -1896,190 +1746,9 @@ export function ProgressScreen() {
 
   return (
 
-    <ScrollView
-
-      style={styles.screen}
-
-      contentContainerStyle={[
-
-        styles.content,
-
-        {
-
-          paddingTop: spacing.md,
-
-          paddingBottom:
-
-            Math.max(
-
-              insets.bottom,
-
-              10
-
-            ) + 100,
-
-        },
-
-      ]}
-
-      keyboardShouldPersistTaps="handled"
-
-    >
+    <View style={styles.content}>
 
       <AchievementCard />
-
-      <AppCard>
-        <View style={styles.stepsHeader}>
-          <Text style={styles.cardTitle}>Step Activity</Text>
-          {stepStatus === 'connected' && (
-            <Pressable onPress={() => void refreshSteps()} disabled={stepsLoading}>
-              <Text style={styles.stepsAction}>REFRESH</Text>
-            </Pressable>
-          )}
-        </View>
-        {stepsLoading && <ActivityIndicator color={colors.primary} />}
-        {stepStatus === 'connected' && dailySteps !== null ? (
-          <>
-            <Text style={styles.stepsCount}>{dailySteps.toLocaleString()} <Text style={styles.stepsMuted}>/ {stepGoal.toLocaleString()} steps today</Text></Text>
-            <View style={styles.stepsTrack}>
-              <View style={[styles.stepsFill, { width: `${Math.min(100, dailySteps / Math.max(1, stepGoal) * 100)}%` }]} />
-            </View>
-            <Text style={styles.stepsMuted}>Last 7 days</Text>
-            <View style={styles.stepsChart}>
-              {stepHistory.map((entry) => {
-                const day = new Date(`${entry.date}T12:00:00`);
-                return (
-                  <View key={entry.date} style={styles.stepsDay}>
-                    <Text style={styles.stepsDayValue}>{entry.steps === null ? '—' : entry.steps.toLocaleString()}</Text>
-                    <View style={styles.stepsBarTrack}>
-                      <View style={[styles.stepsBar, { height: `${entry.steps === null ? 0 : Math.min(100, entry.steps / Math.max(1, stepGoal) * 100)}%` }]} />
-                    </View>
-                    <Text style={styles.stepsDayLabel}>{day.toLocaleDateString(undefined, { weekday: 'short' })}</Text>
-                  </View>
-                );
-              })}
-            </View>
-            <Text style={styles.stepsMuted}>
-              {stepHistory.some((entry) => entry.steps !== null)
-                ? `Average: ${Math.round(stepHistory.reduce((total, entry) => total + (entry.steps ?? 0), 0) / stepHistory.filter((entry) => entry.steps !== null).length).toLocaleString()} steps across available days`
-                : 'No step history available yet.'}
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.stepsMuted}>{stepStatus === 'unsupported'
-              ? 'Health data is unavailable on this platform or build.'
-              : stepStatus === 'error'
-                ? 'Unable to read steps. Check health permissions in device settings.'
-                : 'Connect Apple Health or Health Connect to see step history.'}</Text>
-            {stepStatus === 'disconnected' && (
-              <Pressable onPress={() => void connectSteps()} style={styles.stepsConnect}>
-                <Text style={styles.stepsConnectText}>CONNECT HEALTH</Text>
-              </Pressable>
-            )}
-          </>
-        )}
-      </AppCard>
-
-      <AppCard>
-
-        <Text
-
-          style={styles.cardLabel}
-
-        >
-
-          CURRENT WEIGHT
-
-        </Text>
-
-
-
-        {loading ? (
-
-          <ActivityIndicator
-
-            color={
-
-              colors.primary
-
-            }
-
-          />
-
-        ) : (
-
-          <>
-
-            <Text
-
-              style={
-
-                styles.currentWeight
-
-              }
-
-            >
-
-              {currentWeight !==
-
-              null
-
-                ? `${currentWeight} lbs`
-
-                : 'No weight logged'}
-
-            </Text>
-
-
-
-            {analytics.goalWeight !==
-
-              null &&
-
-            currentWeight !==
-
-              null ? (
-
-              <Text
-
-                style={
-
-                  styles.currentWeightSubtext
-
-                }
-
-              >
-
-                {Math.abs(
-
-                  currentWeight -
-
-                    analytics.goalWeight
-
-                ).toFixed(
-
-                  1
-
-                )}{' '}
-
-                lbs from your{' '}
-
-                {analytics.goalWeight}{' '}
-
-                lb goal
-
-              </Text>
-
-            ) : null}
-
-          </>
-
-        )}
-
-      </AppCard>
-
-
 
       <AppCard>
 
@@ -3313,795 +2982,586 @@ export function ProgressScreen() {
 
 
 
-      <AppCard>
-
-        <Text
-
-          style={styles.cardTitle}
-
-        >
-
-          Log Weight
-
-        </Text>
-
-
-
-        <View
-
-          style={styles.formGroup}
-
-        >
-
-          <Text
-
-            style={
-
-              styles.inputLabel
-
-            }
-
-          >
-
-            WEIGHT
-
-          </Text>
-
-
-
-          <View
-
-            style={
-
-              styles.inputRow
-
-            }
-
-          >
-
-            <TextInput
-
-              value={weight}
-
-              onChangeText={
-
-                setWeight
-
-              }
-
-              placeholder="245"
-
-              placeholderTextColor={
-
-                colors.textSecondary
-
-              }
-
-              keyboardType="decimal-pad"
-
-              style={
-
-                styles.input
-
-              }
-
-            />
-
-
-
-            <Text
-
-              style={styles.unit}
-
-            >
-
-              lbs
-
-            </Text>
-
-          </View>
-
-        </View>
-
-
-
-        <View
-
-          style={styles.formGroup}
-
-        >
-
-          <Text
-
-            style={
-
-              styles.inputLabel
-
-            }
-
-          >
-
-            DATE
-
-          </Text>
-
-
-
-          <DateTimeField mode="date" label="Weight entry date"
-            value={weightDate} onChange={setWeightDate} maximumDate={today}
-            disabled={saving} height={48} />
-
-
-
-          <Text
-
-            style={
-
-              styles.helperText
-
-            }
-
-          >
-
-            Defaults to today.
-
-          </Text>
-
-        </View>
-
-
-
+      <AppCard tone="tonal">
         <Pressable
-
-          onPress={
-
-            handleAddWeight
-
-          }
-
-          disabled={saving}
-
-          style={({
-
-            pressed,
-
-          }) => [
-
-            styles.button,
-
-
-
-            pressed &&
-
-              styles.buttonPressed,
-
-
-
-            saving &&
-
-              styles.buttonDisabled,
-
-          ]}
-
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showWeightHistory }}
+          onPress={() => setShowWeightHistory(previous => !previous)}
+          style={styles.weightHistoryToggle}
         >
-
-          {saving ? (
-
-            <ActivityIndicator
-
-              color={
-
-                colors.background
-
-              }
-
-            />
-
-          ) : (
-
-            <Text
-
-              style={
-
-                styles.buttonText
-
-              }
-
-            >
-
-              ADD WEIGHT
-
+          <View style={{ flex: 1 }}>
+            <Text style={styles.weightHistoryTitle}>Weight History</Text>
+            <Text style={styles.emptyText}>
+              {loading
+                ? 'Loading entries...'
+                : `${weightEntries.length} ${weightEntries.length === 1 ? 'entry' : 'entries'}`}
             </Text>
-
-          )}
-
+          </View>
+          <Ionicons name={showWeightHistory ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
         </Pressable>
+        {showWeightHistory && (
+          <View style={styles.weightHistoryList}>
+            {loading ? (
 
-      </AppCard>
+              <ActivityIndicator
 
+                color={
 
+                  colors.primary
 
-      <View
+                }
 
-        style={styles.section}
+              />
 
-      >
+            ) : weightEntries.length ===
 
-        <Text
+              0 ? (
 
-          style={
+              <AppCard>
 
-            styles.sectionTitle
-
-          }
-
-        >
-
-          Weight History
-
-        </Text>
-
-
-
-        {loading ? (
-
-          <ActivityIndicator
-
-            color={
-
-              colors.primary
-
-            }
-
-          />
-
-        ) : weightEntries.length ===
-
-          0 ? (
-
-          <AppCard>
-
-            <Text
-
-              style={
-
-                styles.emptyText
-
-              }
-
-            >
-
-              Your weight history
-
-              will appear here.
-
-            </Text>
-
-          </AppCard>
-
-        ) : (
-
-          weightEntries.map(
-
-            (entry) => {
-
-              const isEditing =
-
-                editingEntryId ===
-
-                entry.id;
-
-
-
-              const isDeleting =
-
-                deletingEntryId ===
-
-                entry.id;
-
-
-
-              return (
-
-                <View
-
-                  key={
-
-                    entry.id
-
-                  }
+                <Text
 
                   style={
 
-                    styles.historyRow
+                    styles.emptyText
 
                   }
 
                 >
 
-                  {isEditing ? (
+                  Your weight history
 
-                    <>
+                  will appear here.
 
-                      <View
+                </Text>
 
-                        style={
+              </AppCard>
 
-                          styles.editFormGroup
+            ) : (
 
-                        }
+              weightEntries.map(
 
-                      >
+                (entry) => {
 
-                        <Text
+                  const isEditing =
 
-                          style={
+                    editingEntryId ===
 
-                            styles.inputLabel
-
-                          }
-
-                        >
-
-                          WEIGHT
-
-                        </Text>
+                    entry.id;
 
 
 
-                        <View
+                  const isDeleting =
 
-                          style={
+                    deletingEntryId ===
 
-                            styles.editInputRow
+                    entry.id;
 
-                          }
 
-                        >
 
-                          <TextInput
+                  return (
 
-                            value={
+                    <View
 
-                              editWeight
+                      key={
 
-                            }
+                        entry.id
 
-                            onChangeText={
+                      }
 
-                              setEditWeight
+                      style={
 
-                            }
+                        styles.historyRow
 
-                            keyboardType="decimal-pad"
+                      }
 
-                            autoFocus
+                    >
+
+                      {isEditing ? (
+
+                        <>
+
+                          <View
 
                             style={
 
-                              styles.editInput
-
-                            }
-
-                          />
-
-
-
-                          <Text
-
-                            style={
-
-                              styles.unit
+                              styles.editFormGroup
 
                             }
 
                           >
-
-                            lbs
-
-                          </Text>
-
-                        </View>
-
-                      </View>
-
-
-
-                      <View
-
-                        style={
-
-                          styles.editFormGroup
-
-                        }
-
-                      >
-
-                        <Text
-
-                          style={
-
-                            styles.inputLabel
-
-                          }
-
-                        >
-
-                          DATE
-
-                        </Text>
-
-
-
-                        <DateTimeField mode="date" label="Edit weight entry date"
-                          value={editDate} onChange={setEditDate} maximumDate={today}
-                          disabled={updating} height={44} />
-
-                      </View>
-
-
-
-                      <View
-
-                        style={
-
-                          styles.actionRow
-
-                        }
-
-                      >
-
-                        <Pressable
-
-                          onPress={
-
-                            cancelEditing
-
-                          }
-
-                          disabled={
-
-                            updating
-
-                          }
-
-                          style={({
-
-                            pressed,
-
-                          }) => [
-
-                            styles.secondaryButton,
-
-
-
-                            pressed &&
-
-                              styles.buttonPressed,
-
-                          ]}
-
-                        >
-
-                          <Text
-
-                            style={
-
-                              styles.secondaryButtonText
-
-                            }
-
-                          >
-
-                            CANCEL
-
-                          </Text>
-
-                        </Pressable>
-
-
-
-                        <Pressable
-
-                          onPress={() =>
-
-                            handleUpdateWeight(
-
-                              entry.id
-
-                            )
-
-                          }
-
-                          disabled={
-
-                            updating
-
-                          }
-
-                          style={({
-
-                            pressed,
-
-                          }) => [
-
-                            styles.saveButton,
-
-
-
-                            pressed &&
-
-                              styles.buttonPressed,
-
-
-
-                            updating &&
-
-                              styles.buttonDisabled,
-
-                          ]}
-
-                        >
-
-                          {updating ? (
-
-                            <ActivityIndicator
-
-                              color={
-
-                                colors.background
-
-                              }
-
-                            />
-
-                          ) : (
 
                             <Text
 
                               style={
 
-                                styles.saveButtonText
+                                styles.inputLabel
 
                               }
 
                             >
 
-                              SAVE
+                              WEIGHT
 
                             </Text>
 
-                          )}
 
-                        </Pressable>
 
-                      </View>
+                            <View
 
-                    </>
+                              style={
 
-                  ) : (
+                                styles.editInputRow
 
-                    <>
+                              }
 
-                      <View
+                            >
 
-                        style={
+                              <TextInput
 
-                          styles.historyHeader
+                                value={
 
-                        }
+                                  editWeight
 
-                      >
+                                }
 
-                        <View>
+                                onChangeText={
 
-                          <Text
+                                  setEditWeight
+
+                                }
+
+                                keyboardType="decimal-pad"
+
+                                autoFocus
+
+                                style={
+
+                                  styles.editInput
+
+                                }
+
+                              />
+
+
+
+                              <Text
+
+                                style={
+
+                                  styles.unit
+
+                                }
+
+                              >
+
+                                lbs
+
+                              </Text>
+
+                            </View>
+
+                          </View>
+
+
+
+                          <View
 
                             style={
 
-                              styles.historyWeight
+                              styles.editFormGroup
 
                             }
 
                           >
 
-                            {
+                            <Text
 
-                              entry.weight
+                              style={
 
-                            }{' '}
+                                styles.inputLabel
 
-                            lbs
+                              }
 
-                          </Text>
+                            >
+
+                              DATE
+
+                            </Text>
 
 
 
-                          <Text
+                            <DateTimeField mode="date" label="Edit weight entry date"
+                              value={editDate} onChange={setEditDate} maximumDate={today}
+                              disabled={updating} height={44} />
+
+                          </View>
+
+
+
+                          <View
 
                             style={
 
-                              styles.historyDate
+                              styles.actionRow
 
                             }
 
                           >
 
-                            {formatDate(
+                            <Pressable
 
-                              entry.loggedDate
+                              onPress={
 
-                            )}
+                                cancelEditing
 
-                          </Text>
+                              }
 
-                        </View>
+                              disabled={
 
+                                updating
 
+                              }
 
-                        {isDeleting ? (
+                              style={({
 
-                          <ActivityIndicator
+                                pressed,
 
-                            color={
+                              }) => [
 
-                              colors.danger
-
-                            }
-
-                          />
-
-                        ) : null}
-
-                      </View>
+                                styles.secondaryButton,
 
 
 
-                      <View
+                                pressed &&
 
-                        style={
+                                  styles.buttonPressed,
 
-                          styles.actionRow
+                              ]}
 
-                        }
+                            >
 
-                      >
+                              <Text
 
-                        <Pressable
+                                style={
 
-                          onPress={() =>
+                                  styles.secondaryButtonText
 
-                            startEditing(
+                                }
 
-                              entry.id,
+                              >
 
-                              entry.weight,
+                                CANCEL
 
-                              entry.loggedDate
+                              </Text>
 
-                            )
-
-                          }
-
-                          disabled={
-
-                            isDeleting
-
-                          }
-
-                          style={({
-
-                            pressed,
-
-                          }) => [
-
-                            styles.secondaryButton,
+                            </Pressable>
 
 
 
-                            pressed &&
+                            <Pressable
 
-                              styles.buttonPressed,
+                              onPress={() =>
 
-                          ]}
+                                handleUpdateWeight(
 
-                        >
+                                  entry.id
 
-                          <Text
+                                )
+
+                              }
+
+                              disabled={
+
+                                updating
+
+                              }
+
+                              style={({
+
+                                pressed,
+
+                              }) => [
+
+                                styles.saveButton,
+
+
+
+                                pressed &&
+
+                                  styles.buttonPressed,
+
+
+
+                                updating &&
+
+                                  styles.buttonDisabled,
+
+                              ]}
+
+                            >
+
+                              {updating ? (
+
+                                <ActivityIndicator
+
+                                  color={
+
+                                    colors.background
+
+                                  }
+
+                                />
+
+                              ) : (
+
+                                <Text
+
+                                  style={
+
+                                    styles.saveButtonText
+
+                                  }
+
+                                >
+
+                                  SAVE
+
+                                </Text>
+
+                              )}
+
+                            </Pressable>
+
+                          </View>
+
+                        </>
+
+                      ) : (
+
+                        <>
+
+                          <View
 
                             style={
 
-                              styles.secondaryButtonText
+                              styles.historyHeader
 
                             }
 
                           >
 
-                            EDIT
+                            <View>
 
-                          </Text>
+                              <Text
 
-                        </Pressable>
+                                style={
 
+                                  styles.historyWeight
 
+                                }
 
-                        <Pressable
+                              >
 
-                          onPress={() =>
+                                {
 
-                            handleDeleteWeight(
+                                  entry.weight
 
-                              entry.id
+                                }{' '}
 
-                            )
+                                lbs
 
-                          }
-
-                          disabled={
-
-                            isDeleting
-
-                          }
-
-                          style={({
-
-                            pressed,
-
-                          }) => [
-
-                            styles.deleteButton,
+                              </Text>
 
 
 
-                            pressed &&
+                              <Text
 
-                              styles.buttonPressed,
+                                style={
+
+                                  styles.historyDate
+
+                                }
+
+                              >
+
+                                {formatDate(
+
+                                  entry.loggedDate
+
+                                )}
+
+                              </Text>
+
+                            </View>
 
 
 
-                            isDeleting &&
+                            {isDeleting ? (
 
-                              styles.buttonDisabled,
+                              <ActivityIndicator
 
-                          ]}
+                                color={
 
-                        >
+                                  colors.danger
 
-                          <Text
+                                }
+
+                              />
+
+                            ) : null}
+
+                          </View>
+
+
+
+                          <View
 
                             style={
 
-                              styles.deleteButtonText
+                              styles.actionRow
 
                             }
 
                           >
 
-                            DELETE
+                            <Pressable
 
-                          </Text>
+                              onPress={() =>
 
-                        </Pressable>
+                                startEditing(
 
-                      </View>
+                                  entry.id,
 
-                    </>
+                                  entry.weight,
 
-                  )}
+                                  entry.loggedDate
 
-                </View>
+                                )
 
-              );
+                              }
 
-            }
+                              disabled={
 
-          )
+                                isDeleting
 
+                              }
+
+                              style={({
+
+                                pressed,
+
+                              }) => [
+
+                                styles.secondaryButton,
+
+
+
+                                pressed &&
+
+                                  styles.buttonPressed,
+
+                              ]}
+
+                            >
+
+                              <Text
+
+                                style={
+
+                                  styles.secondaryButtonText
+
+                                }
+
+                              >
+
+                                EDIT
+
+                              </Text>
+
+                            </Pressable>
+
+
+
+                            <Pressable
+
+                              onPress={() =>
+
+                                handleDeleteWeight(
+
+                                  entry.id
+
+                                )
+
+                              }
+
+                              disabled={
+
+                                isDeleting
+
+                              }
+
+                              style={({
+
+                                pressed,
+
+                              }) => [
+
+                                styles.deleteButton,
+
+
+
+                                pressed &&
+
+                                  styles.buttonPressed,
+
+
+
+                                isDeleting &&
+
+                                  styles.buttonDisabled,
+
+                              ]}
+
+                            >
+
+                              <Text
+
+                                style={
+
+                                  styles.deleteButtonText
+
+                                }
+
+                              >
+
+                                DELETE
+
+                              </Text>
+
+                            </Pressable>
+
+                          </View>
+
+                        </>
+
+                      )}
+
+                    </View>
+
+                  );
+
+                }
+
+              )
+
+            )}
+
+          </View>
         )}
+      </AppCard>
 
-      </View>
-
-    </ScrollView>
+    </View>
 
   );
 
@@ -4111,87 +3571,11 @@ export function ProgressScreen() {
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
-    stepsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    stepsAction: { color: colors.primary, fontSize: 11, fontWeight: '700' },
-    stepsCount: { color: colors.text, fontSize: 25, fontWeight: '800' },
-    stepsMuted: { color: colors.textSecondary, fontSize: 12 },
-    stepsTrack: { height: 9, borderRadius: 8, backgroundColor: colors.surfaceSecondary, overflow: 'hidden' },
-    stepsFill: { height: '100%', borderRadius: 8, backgroundColor: colors.primary },
-    stepsChart: { flexDirection: 'row', gap: 4, height: 142, alignItems: 'flex-end' },
-    stepsDay: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: 5 },
-    stepsDayValue: { color: colors.textSecondary, fontSize: 9 },
-    stepsBarTrack: { width: '75%', height: 94, backgroundColor: colors.surfaceSecondary, borderRadius: 5, overflow: 'hidden', justifyContent: 'flex-end' },
-    stepsBar: { width: '100%', backgroundColor: colors.primary, borderRadius: 5 },
-    stepsDayLabel: { color: colors.textSecondary, fontSize: 10 },
-    stepsConnect: { padding: 12, alignItems: 'center', borderRadius: 10, backgroundColor: colors.primary },
-    stepsConnectText: { color: colors.background, fontWeight: '800', fontSize: 11 },
-
-
-    screen: {
-
-      flex: 1,
-
-      backgroundColor:
-
-        colors.background,
-
-    },
-
-
-
     content: {
 
-      padding: spacing.lg,
-
-      paddingBottom:
-
-        spacing.xxl,
+      padding: spacing.md,
 
       gap: spacing.lg,
-
-    },
-
-
-
-    cardLabel: {
-
-      color:
-
-        colors.textSecondary,
-
-      fontSize:
-
-        fontSize.small,
-
-      fontWeight: '700',
-
-      letterSpacing: 1,
-
-    },
-
-
-
-    currentWeight: {
-
-      color: colors.text,
-
-      fontSize: 34,
-
-      fontWeight: '700',
-
-    },
-
-
-
-    currentWeightSubtext: {
-
-      color:
-
-        colors.textSecondary,
-
-      fontSize:
-
-        fontSize.small,
 
     },
 
@@ -4813,14 +4197,6 @@ function createStyles(colors: ThemeColors) {
 
 
 
-    formGroup: {
-
-      gap: spacing.sm,
-
-    },
-
-
-
     editFormGroup: {
 
       gap: spacing.xs,
@@ -4847,66 +4223,6 @@ function createStyles(colors: ThemeColors) {
 
 
 
-    inputRow: {
-
-      flexDirection: 'row',
-
-      alignItems: 'center',
-
-      gap: spacing.sm,
-
-    },
-
-
-
-    input: {
-
-      flex: 1,
-
-      height: 48,
-
-      backgroundColor:
-
-        colors.surfaceSecondary,
-
-      borderColor:
-
-        colors.border,
-
-      borderWidth: 1,
-
-      borderRadius:
-
-        borderRadius.md,
-
-      color: colors.text,
-
-      fontSize:
-
-        fontSize.body,
-
-      paddingHorizontal:
-
-        spacing.md,
-
-    },
-
-
-
-
-
-
-    helperText: {
-
-      color:
-
-        colors.textSecondary,
-
-      fontSize:
-
-        fontSize.small,
-
-    },
 
 
 
@@ -4919,28 +4235,6 @@ function createStyles(colors: ThemeColors) {
       fontSize:
 
         fontSize.body,
-
-    },
-
-
-
-    button: {
-
-      height: 48,
-
-      borderRadius:
-
-        borderRadius.md,
-
-      backgroundColor:
-
-        colors.primary,
-
-      alignItems: 'center',
-
-      justifyContent:
-
-        'center',
 
     },
 
@@ -4962,43 +4256,9 @@ function createStyles(colors: ThemeColors) {
 
 
 
-    buttonText: {
-
-      color:
-
-        colors.background,
-
-      fontSize:
-
-        fontSize.body,
-
-      fontWeight: '700',
-
-    },
-
-
-
-    section: {
-
-      gap: spacing.md,
-
-    },
-
-
-
-    sectionTitle: {
-
-      color: colors.text,
-
-      fontSize:
-
-        fontSize.subtitle,
-
-      fontWeight: '700',
-
-    },
-
-
+    weightHistoryToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+    weightHistoryTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+    weightHistoryList: { gap: spacing.md, paddingTop: spacing.sm },
 
     emptyText: {
 

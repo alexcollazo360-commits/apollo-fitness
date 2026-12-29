@@ -1,12 +1,12 @@
 import { PropsWithChildren } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { borderRadius, spacing } from '../constants/theme';
 import { useAppearance } from '../context/AppearanceContext';
 
-type AppCardProps = PropsWithChildren;
+type AppCardProps = PropsWithChildren<{ tone?: 'default' | 'tonal' | 'hero' | 'plain'; style?: StyleProp<ViewStyle> }>;
 
-export default function AppCard({ children }: AppCardProps) {
+export default function AppCard({ children, tone = 'default', style }: AppCardProps) {
   const { colors } = useAppearance();
 
   return (
@@ -14,9 +14,9 @@ export default function AppCard({ children }: AppCardProps) {
       style={[
         styles.card,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: tone === 'hero' ? colors.heroSurface : tone === 'tonal' ? colors.surfaceSecondary : tone === 'plain' ? colors.background : colors.surface,
         },
+        style,
       ]}
     >
       {children}
@@ -26,9 +26,8 @@ export default function AppCard({ children }: AppCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
+    gap: 12,
   },
 });

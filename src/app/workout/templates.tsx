@@ -38,7 +38,7 @@ export default function WorkoutTemplatesScreen() {
   const nextKey = useRef(1);
   const scroll = useRef<import('react-native').ScrollViewInstance>(null);
   const ongoing = !!activeWorkout && !activeWorkout.completedAt;
-  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
 
   async function refresh() {
     try { setRefreshFailed(!(await loadWorkoutTemplates())); }
@@ -301,15 +301,15 @@ function createStyles(colors: ThemeColors) {
     screen: { flex: 1, backgroundColor: colors.background },
     header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    heading: { flex: 1, textAlign: 'center', fontSize: 19, fontWeight: '800', color: colors.text },
+    heading: { flex: 1, textAlign: 'center', fontSize: 20, fontWeight: '700', color: colors.text },
     content: { padding: spacing.md, gap: spacing.md },
-    title: { fontSize: 16, fontWeight: '700', color: colors.text },
+    title: { fontSize: 16, fontWeight: '600', color: colors.text },
     label: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, marginBottom: 5 },
     muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
     input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: 10, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15, color: colors.text },
     primary: { minHeight: 48, backgroundColor: colors.primary, borderRadius: 12, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6, padding: 12 },
     outline: { minHeight: 48, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, alignItems: 'center', justifyContent: 'center', padding: 10 },
-    primaryText: { fontSize: 15, fontWeight: '800', textAlign: 'center' },
+    primaryText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
     actionText: { color: colors.primary, fontSize: 14, fontWeight: '800', textAlign: 'center' },
     disabled: { opacity: 0.45 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

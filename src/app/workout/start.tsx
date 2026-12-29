@@ -296,7 +296,7 @@ export default function StartWorkoutScreen() {
                 }
               >
                 {startingQuick ? (
-                  <ActivityIndicator color="#07150D" />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.primaryButtonText}>
                     QUICK START
@@ -547,7 +547,7 @@ function createStyles(colors: ThemeColors) {
     justifyContent: 'center',
   },
   primaryButtonText: {
-    color: '#07150D',
+    color: colors.onPrimary,
     fontSize: fontSize.body,
     fontWeight: '900',
     letterSpacing: 0.5,

@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   bar: {
     width: '70%',
     minHeight: 6,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     borderRadius: borderRadius.sm,
   },
   emptyBar: {

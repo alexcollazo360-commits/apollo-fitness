@@ -22,10 +22,10 @@ const content: Record<TutorialStep, { title: string; description: string; action
   food: { title: 'Track your nutrition', description: 'Food shows your meal log, recipes and daily nutrition overview.', action: 'Open Food' },
   add: { title: 'Quick actions', description: 'The plus button opens Start Workout, Log Meal, Log Weight and Progress Photo. No entries are required during the tour.', action: 'Open quick actions' },
   workout: { title: 'Your workout space', description: 'Find strength sessions, runs, rides and workout history here.', action: 'Open Workouts' },
-  profile: { title: 'Make Apollo Ultra yours', description: 'Your profile summary stays above Overview and Progress, with personal information and account settings below.', action: 'Open Profile' },
+  profile: { title: 'Make Apollo Ultra yours', description: 'Your profile summary opens personal information. Switch between Overview and Progress as you scroll.', action: 'Open Profile' },
   progress: { title: 'Explore your progress', description: 'Switch to Progress to see your activity history and trends.', action: 'Open Progress' },
-  overview: { title: 'Your account overview', description: 'Return to Overview to find Fitness Goals, Nutrition Settings and other preferences.', action: 'Open Overview' },
-  finish: { title: 'You’re ready to go', description: 'Come back to this tour anytime in Profile → Settings → App Tutorial.', action: 'Finish tour' },
+  overview: { title: 'Your account overview', description: 'Return to Overview to find Daily Targets, Fitness Goals and Account Settings.', action: 'Open Overview' },
+  finish: { title: 'You’re ready to go', description: 'Come back to this tour anytime in Profile → Overview → Account Settings → Help & Support → App Tutorial.', action: 'Finish tour' },
 };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -36,11 +36,11 @@ function sameRect(a: Rect, b: Rect) {
 }
 
 export default function TutorialPanel() {
-  const { colors, resolvedAppearance } = useAppearance();
+  const { colors } = useAppearance();
   const { step, advance, back, dismiss, suspended, getTarget } = useTutorial();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const segments = useSegments();
+  const segments: readonly string[] = useSegments();
   const overlay = useRef<import('react-native').ViewInstance>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [measured, setMeasured] = useState<Measured | null>(null);
@@ -208,10 +208,10 @@ export default function TutorialPanel() {
                 <Text style={[styles.small, { color: colors.text }]}>Back</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={activate} style={[styles.primaryButton, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.small, { color: resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF', textAlign: 'center' }]}>
+                <Text style={[styles.small, { color: colors.onPrimary, textAlign: 'center' }]}>
                   {step === 'finish' ? 'Finish' : 'Continue'}
                 </Text>
-                {step !== 'finish' && <Ionicons name="arrow-forward" size={16} color={resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF'} />}
+                {step !== 'finish' && <Ionicons name="arrow-forward" size={16} color={colors.onPrimary} />}
               </Pressable>
             </View>
           </ScrollView>

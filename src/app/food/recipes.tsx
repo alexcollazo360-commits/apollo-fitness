@@ -165,7 +165,7 @@ function matchesCuratedFilter(
 
 export default function RecipesScreen() {
   const { colors, resolvedAppearance } = useAppearance();
-  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
   const styles = useMemo(
     () => createStyles(colors, resolvedAppearance),
     [colors, resolvedAppearance]
@@ -2347,7 +2347,7 @@ export default function RecipesScreen() {
 }
 
 function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearance) {
-  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
   return StyleSheet.create({
     loadingScreen: {
       flex: 1,
@@ -2372,7 +2372,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     },
 
     content: {
-      padding: 20,
+      padding: 16,
       paddingBottom: 60,
     },
 
@@ -2407,8 +2407,8 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
 
     title: {
       color: colors.text,
-      fontSize: 30,
-      fontWeight: '800',
+      fontSize: 28,
+      fontWeight: '700',
     },
 
     subtitle: {
@@ -2433,7 +2433,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     createButtonText: {
       color: onPrimary,
       fontSize: 14,
-      fontWeight: '800',
+      fontWeight: '600',
     },
 
     searchContainer: {
@@ -2468,7 +2468,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     },
 
     filterChip: {
-      minHeight: 38,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent:

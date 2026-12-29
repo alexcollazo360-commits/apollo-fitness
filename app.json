@@ -59,7 +59,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Apollo Ultra to select progress photos for your private gallery.",
+          "photosPermission": "Allow Apollo Ultra to select profile and progress photos for your account.",
           "cameraPermission": "Allow Apollo Ultra to take progress photos for your private gallery.",
           "microphonePermission": false
         }

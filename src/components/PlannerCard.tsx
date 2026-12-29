@@ -32,7 +32,7 @@ export function SectionNavigationCard({ label, icon, onPress }: {
   const { colors } = useAppearance();
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [styles.link, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 }]}>
+      style={({ pressed }) => [styles.link, { backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.75 : 1 }]}>
       <Ionicons name={icon} size={22} color={colors.primary} />
       <Text style={[styles.title, { flex: 1, color: colors.text }]}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
@@ -78,7 +78,7 @@ function UpcomingPlans({ userId }: { userId: string }) {
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 15, borderWidth: 1, borderRadius: 14 },
-  title: { fontSize: 15, fontWeight: '700' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, minHeight: 54, borderRadius: 12 },
+  title: { fontSize: 15, fontWeight: '600' },
   action: { fontSize: 13, fontWeight: '700' },
 });

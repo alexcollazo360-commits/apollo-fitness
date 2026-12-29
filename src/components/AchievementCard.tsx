@@ -164,7 +164,7 @@ function AccountAchievements({ userId, compact = false, onOpen }: Props & { user
                       <Text style={[styles.muted, { color: colors.textSecondary }]}>{badge.description}</Text>
                       {!earned && (
                         <View style={[styles.track, { backgroundColor: colors.border }]}>
-                          <View style={[styles.fill, { backgroundColor: colors.primary, width: `${Math.min(100, badge.value / badge.target * 100)}%` }]} />
+                          <View style={[styles.fill, { backgroundColor: colors.accent, width: `${Math.min(100, badge.value / badge.target * 100)}%` }]} />
                         </View>
                       )}
                     </View>

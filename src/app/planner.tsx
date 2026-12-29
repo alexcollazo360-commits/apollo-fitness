@@ -431,16 +431,16 @@ function NutritionSummary({ label, calories, unestimated, target }: { label: str
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-  heading: { fontSize: 22, fontWeight: '800', flex: 1, textAlign: 'center' },
+  heading: { fontSize: 20, fontWeight: '700', flex: 1, textAlign: 'center' },
   headerAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   addAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   templateChoice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 56 },
-  title: { fontSize: 16, fontWeight: '800' },
+  title: { fontSize: 16, fontWeight: '600' },
   label: { fontSize: 14, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
+  chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', paddingVertical: 9 },
   input: { borderWidth: 1, borderRadius: 10, minHeight: 44, padding: 12, fontSize: 15 },
   day: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, gap: 3, paddingVertical: 10 },
-  button: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+  button: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

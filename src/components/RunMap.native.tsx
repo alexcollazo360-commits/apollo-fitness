@@ -6,7 +6,7 @@ import {
 import type { StyleProp, ViewStyle } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
-import { colors } from '../constants/theme';
+import { useAppearance } from '../context/AppearanceContext';
 
 export type RunMapPoint = {
   latitude: number;
@@ -36,6 +36,7 @@ const RunMap = forwardRef<RunMapHandle, RunMapProps>(
     { style, currentCoordinate, routePoints },
     ref
   ) {
+    const { colors } = useAppearance();
     const nativeMapRef = useRef<MapView | null>(null);
 
     useImperativeHandle(
@@ -67,7 +68,7 @@ const RunMap = forwardRef<RunMapHandle, RunMapProps>(
         {routePoints.length > 1 ? (
           <Polyline
             coordinates={routePoints}
-            strokeColor={colors.primary}
+            strokeColor={colors.accent}
             strokeWidth={5}
           />
         ) : null}

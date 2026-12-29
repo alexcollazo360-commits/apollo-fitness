@@ -17,6 +17,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import TutorialPanel from '../../components/TutorialPanel';
+import DateTimeField from '../../components/DateTimeField';
+import { formatPickerValue, parsePickerDate } from '../../lib/dateTimeField';
 import { spacing } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
@@ -46,7 +48,7 @@ function ApolloTabBar({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const { colors, resolvedAppearance } = useAppearance();
+  const { colors } = useAppearance();
   const { advance, registerTarget, setSuspended } = useTutorial();
 
   const [quickActionsVisible, setQuickActionsVisible] =
@@ -56,6 +58,7 @@ function ApolloTabBar({
   const { activeWorkout } = useWorkout();
   const [weightVisible, setWeightVisible] = useState(false);
   const [weight, setWeight] = useState('');
+  const [weightDate, setWeightDate] = useState(() => formatPickerValue(new Date(), 'date'));
   const [savingWeight, setSavingWeight] = useState(false);
   const [weightError, setWeightError] = useState('');
 
@@ -77,10 +80,14 @@ function ApolloTabBar({
       setWeightError('Enter a valid weight greater than zero.');
       return;
     }
+    if (!parsePickerDate(weightDate) || weightDate > formatPickerValue(new Date(), 'date')) {
+      setWeightError('Choose a valid date that is not in the future.');
+      return;
+    }
     setSavingWeight(true);
     setWeightError('');
     try {
-      await addWeightEntry(value);
+      await addWeightEntry(value, weightDate);
       setWeightVisible(false);
       setWeight('');
     } catch {
@@ -90,7 +97,7 @@ function ApolloTabBar({
     }
   }
 
-  const capsuleWidth = Math.min(screenWidth * 0.94, 480);
+  const capsuleWidth = Math.min(screenWidth, 720);
 
   const hasActiveWorkout = !!activeWorkout && !activeWorkout.completedAt;
   const quickActions = [
@@ -109,6 +116,7 @@ function ApolloTabBar({
       icon: 'scale-outline',
       onPress: () => {
         setWeight('');
+        setWeightDate(formatPickerValue(new Date(), 'date'));
         setWeightError('');
         setWeightVisible(true);
       },
@@ -174,7 +182,7 @@ function ApolloTabBar({
         testID={options.tabBarButtonTestID}
         onPress={onPress}
         onLongPress={onLongPress}
-        style={styles.tabItem}
+        style={[styles.tabItem, isFocused && { backgroundColor: colors.accentSurface }]}
       >
         <Ionicons
           name={isFocused ? icons.active : icons.inactive}
@@ -199,7 +207,9 @@ function ApolloTabBar({
         style={[
           styles.tabBarLayer,
           {
-            paddingBottom: Math.max(insets.bottom, 10),
+            paddingBottom: insets.bottom,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
           },
         ]}
       >
@@ -210,8 +220,7 @@ function ApolloTabBar({
               width: capsuleWidth,
               backgroundColor: colors.surface,
               borderColor: colors.border,
-              shadowOpacity:
-                resolvedAppearance === 'dark' ? 0.28 : 0.13,
+              shadowOpacity: 0,
             },
           ]}
         >
@@ -238,8 +247,8 @@ function ApolloTabBar({
             >
               <Ionicons
                 name="add"
-                size={32}
-                color={colors.background}
+                size={26}
+                color={colors.onPrimary}
               />
             </Pressable>
           </View>
@@ -307,7 +316,7 @@ function ApolloTabBar({
 
             {weightVisible ? (
               <View style={{ gap: 12 }}>
-                <Text style={{ color: colors.textSecondary }}>Today's weight (lbs)</Text>
+                <Text style={{ color: colors.textSecondary }}>Weight (lbs)</Text>
                 <TextInput
                   accessibilityLabel="Weight in pounds"
                   value={weight}
@@ -317,6 +326,15 @@ function ApolloTabBar({
                   placeholderTextColor={colors.textSecondary}
                   editable={!savingWeight}
                   style={{ color: colors.text, backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 16, fontSize: 22 }}
+                />
+                <Text style={{ color: colors.textSecondary }}>Date</Text>
+                <DateTimeField
+                  mode="date"
+                  label="Weight entry date"
+                  value={weightDate}
+                  onChange={value => { setWeightDate(value); setWeightError(''); }}
+                  maximumDate={formatPickerValue(new Date(), 'date')}
+                  disabled={savingWeight}
                 />
                 {!!weightError && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{weightError}</Text>}
                 <Pressable accessibilityRole="button" disabled={savingWeight} onPress={() => void saveWeight()} style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 16, alignItems: 'center', opacity: savingWeight ? 0.6 : 1 }}>
@@ -337,7 +355,7 @@ function ApolloTabBar({
                   style={({ pressed }) => [
                     styles.actionCard,
                     {
-                      backgroundColor: colors.background,
+                      backgroundColor: colors.surfaceSecondary,
                       borderColor: colors.border,
                       opacity: pressed ? 0.7 : 1,
                     },
@@ -472,7 +490,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     alignItems: 'center',
     paddingBottom: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 0,
   },
   brandLockup: {
     flexDirection: 'row',
@@ -488,8 +506,8 @@ const styles = StyleSheet.create({
   },
   brandName: {
     fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    fontWeight: '700',
+    letterSpacing: 0,
     flex: 1,
   },
 
@@ -499,17 +517,20 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 
   capsule: {
-    height: 68,
+    minHeight: 62,
+    paddingVertical: 5,
+    gap: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 8,
-    borderWidth: 1,
-    borderRadius: 34,
-    elevation: 12,
+    borderWidth: 0,
+    borderRadius: 0,
+    elevation: 0,
     shadowColor: '#000000',
     shadowOffset: {
       width: 0,
@@ -520,29 +541,29 @@ const styles = StyleSheet.create({
 
   tabItem: {
     flex: 1,
-    height: '100%',
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: 10,
   },
 
   tabLabel: {
     marginTop: 4,
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 
   addSlot: {
     flex: 1,
-    height: '100%',
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   addButton: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -558,8 +579,8 @@ const styles = StyleSheet.create({
   },
 
   quickActionsSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderWidth: 1,
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -593,10 +614,10 @@ const styles = StyleSheet.create({
 
   actionCard: {
     width: '47%',
-    minHeight: 112,
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
+    minHeight: 96,
+    borderWidth: 0,
+    borderRadius: 14,
+    padding: 14,
     justifyContent: 'center',
     alignItems: 'flex-start',
     gap: 12,

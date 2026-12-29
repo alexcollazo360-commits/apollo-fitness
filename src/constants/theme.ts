@@ -1,18 +1,23 @@
 /**
  * Apollo Ultra design tokens.
  *
- * `colors` remains the original dark palette for compatibility with screens
+ * `colors` remains the default dark palette for compatibility with screens
  * that have not yet been migrated to the appearance provider.
  */
 export const darkColors = {
-  background: '#0B0D10',
-  surface: '#15181D',
-  surfaceSecondary: '#1C2026',
-  primary: '#4ADE80',
-  text: '#F8FAFC',
-  textSecondary: '#9CA3AF',
-  border: '#2A2F37',
-  success: '#4ADE80',
+  background: '#151A20',
+  surface: '#212830',
+  surfaceSecondary: '#2D3742',
+  primary: '#DCE8F1',
+  accent: '#A7C2D6',
+  onAccent: '#15212B',
+  accentSurface: '#394C5D',
+  heroSurface: '#2B3946',
+  onPrimary: '#151A20',
+  text: '#F2F5F8',
+  textSecondary: '#B3C1CD',
+  border: '#3C4955',
+  success: '#A7C2D6',
   warning: '#FBBF24',
   danger: '#F87171',
 };
@@ -20,14 +25,19 @@ export const darkColors = {
 export type ThemeColors = typeof darkColors;
 
 export const lightColors: ThemeColors = {
-  background: '#F5F7F6',
+  background: '#F3F5F6',
   surface: '#FFFFFF',
-  surfaceSecondary: '#E9EFEB',
-  primary: '#16803D',
-  text: '#17211B',
-  textSecondary: '#56645B',
-  border: '#D8E1DB',
-  success: '#16803D',
+  surfaceSecondary: '#E3E8EB',
+  primary: '#22292F',
+  accent: '#526F85',
+  onAccent: '#FFFFFF',
+  accentSurface: '#DCE6ED',
+  heroSurface: '#CDDBE4',
+  onPrimary: '#FFFFFF',
+  text: '#182129',
+  textSecondary: '#52616D',
+  border: '#CBD4DB',
+  success: '#526F85',
   warning: '#A86500',
   danger: '#C43131',
 };
@@ -69,11 +79,11 @@ export const borderRadius = {
 };
 
 export const fontSize = {
-  small: 12,
+  small: 13,
   body: 16,
   subtitle: 18,
-  title: 24,
-  screenTitle: 32,
+  title: 20,
+  screenTitle: 28,
 };
 
 export const theme = {

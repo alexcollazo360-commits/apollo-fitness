@@ -66,7 +66,7 @@ function roundNutrition(
 }
 
 export default function FoodScreen() {
-  const { colors, resolvedAppearance } = useAppearance();
+  const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const insets = useSafeAreaInsets();
@@ -680,7 +680,7 @@ export default function FoodScreen() {
               return (
                 <View
                   key={day.dateKey}
-                  style={styles.consistencyDay}
+                  style={[styles.consistencyDay, day.isToday && styles.consistencyDayToday]}
                   accessible
                   accessibilityLabel={`${day.dateKey}${day.isToday ? ', today' : ''}, ${day.isFuture ? 'upcoming' : logged ? 'food logged' : 'no food logged'}`}
                 >
@@ -713,8 +713,8 @@ export default function FoodScreen() {
                     {logged && (
                       <Ionicons
                         name="checkmark"
-                        size={16}
-                        color={resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF'}
+                        size={12}
+                        color={colors.onAccent}
                       />
                     )}
                   </View>
@@ -724,7 +724,7 @@ export default function FoodScreen() {
           </View>
         </View>
 
-        <AppCard>
+        <AppCard tone="tonal">
           <View
             style={
               styles.cardHeader
@@ -760,9 +760,9 @@ export default function FoodScreen() {
                   r="61"
                   fill="none"
                   stroke={
-                    colors.surfaceSecondary
+                    colors.background
                   }
-                  strokeWidth="13"
+                  strokeWidth="10"
                 />
 
                 <Circle
@@ -773,9 +773,9 @@ export default function FoodScreen() {
                   stroke={
                     isOverCalories
                       ? colors.warning
-                      : colors.primary
+                      : colors.accent
                   }
-                  strokeWidth="13"
+                  strokeWidth="10"
                   strokeLinecap="round"
                   strokeDasharray={`${2 * Math.PI * 61}`}
                   strokeDashoffset={`${
@@ -1274,7 +1274,7 @@ export default function FoodScreen() {
 
         <SectionNavigationCard label="Recipes" icon="restaurant-outline" onPress={handleViewRecipes} />
 
-        <AppCard>
+        <AppCard tone="tonal">
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showRecentRecipes }}
             onPress={() => setShowRecentRecipes(previous => !previous)} style={styles.recentRecipesToggle}>
             <View style={{ flex: 1 }}>
@@ -1617,14 +1617,14 @@ function createStyles(colors: ThemeColors) {
     },
 
     container: {
-      padding: spacing.lg,
+      padding: spacing.md,
 
       paddingBottom: 180,
 
       gap: spacing.md,
     },
 
-    foodLogToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+    foodLogToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, backgroundColor: colors.surface, borderRadius: 12, padding: 12 },
     recentRecipesToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
     foodLogTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
     foodLogList: { gap: spacing.md, paddingTop: spacing.sm },
@@ -2290,13 +2290,17 @@ function createStyles(colors: ThemeColors) {
     consistencyDay: {
       flex: 1,
       alignItems: 'center',
-      gap: 5,
+      gap: 4,
+      paddingVertical: 7,
+      borderRadius: 10,
+      minWidth: 0,
     },
 
+    consistencyDayToday: { backgroundColor: colors.accentSurface },
     consistencyCircle: {
-      width: 27,
-      height: 27,
-      borderRadius: 14,
+      width: 18,
+      height: 18,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
@@ -2307,16 +2311,13 @@ function createStyles(colors: ThemeColors) {
     },
 
     consistencyCircleLogged: {
-      backgroundColor:
-        colors.primary,
-      borderColor:
-        colors.primary,
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
     },
 
     consistencyCircleToday: {
-      borderWidth: 2,
-      borderColor:
-        colors.primary,
+      borderWidth: 1,
+      borderColor: colors.accent,
     },
 
     consistencyCircleFuture: {
@@ -2338,8 +2339,8 @@ function createStyles(colors: ThemeColors) {
     },
 
     consistencyDayLabelToday: {
-      color: colors.primary,
-      fontWeight: '900',
+      color: colors.text,
+      fontWeight: '700',
     },
 
     consistencyDayLabelFuture: {
@@ -2370,7 +2371,7 @@ function createStyles(colors: ThemeColors) {
     calorieRingTarget: {
       color:
         colors.textSecondary,
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: '600',
       marginTop: 1,
     },
@@ -2378,7 +2379,7 @@ function createStyles(colors: ThemeColors) {
     calorieRingUnit: {
       color:
         colors.textSecondary,
-      fontSize: 8,
+      fontSize: 10,
       fontWeight: '600',
       marginTop: 1,
     },
@@ -2402,30 +2403,29 @@ function createStyles(colors: ThemeColors) {
 
     macroName: {
       color: colors.text,
-      fontSize: 11,
+      fontSize: 13,
       fontWeight: '600',
     },
 
     macroNumbers: {
       color:
         colors.textSecondary,
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: '600',
     },
 
     macroTrack: {
-      height: 5,
+      height: 6,
       borderRadius: 3,
       backgroundColor:
-        colors.surfaceSecondary,
+        colors.background,
       overflow: 'hidden',
     },
 
     macroFill: {
       height: '100%',
       borderRadius: 3,
-      backgroundColor:
-        colors.primary,
+      backgroundColor: colors.accent,
     },
 
     calorieFooter: {

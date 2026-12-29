@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useMemo } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image } from 'expo-image';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
 import { ProgressScreen } from './progress';
 
 import {
   Pressable,
+  ActivityIndicator,
 
   ScrollView,
 
@@ -22,6 +25,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import AppCard from '../../components/AppCard';
+import { SectionNavigationCard } from '../../components/PlannerCard';
+import { useDailyStepGoal } from '../../hooks/useDailySteps';
 
 import {
   type ThemeColors,
@@ -31,22 +36,59 @@ import {
 import { useAppearance } from '../../context/AppearanceContext';
 import { useTutorial } from '../../context/TutorialContext';
 import { useProfile } from '../../context/ProfileContext';
-import { getWeightGoalProgress, useProgress } from '../../context/ProgressContext';
+import { useProgress } from '../../context/ProgressContext';
 
 
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { section: requestedSection } = useLocalSearchParams<{ section?: string }>();
+  const { session, ageBand } = useProfile();
+  const { section: requestedSection, tutorial } = useLocalSearchParams<{ section?: string; tutorial?: string }>();
   const section = requestedSection === 'progress' ? 'progress' : 'overview';
-  const { advance, registerTarget } = useTutorial();
+  const { advance, registerTarget, start } = useTutorial();
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<import('react-native').ScrollViewInstance>(null);
+  const scrollOffset = useRef(0);
+  const identityHeight = useRef(0);
+  const previousSection = useRef(section);
+
+  useFocusEffect(useCallback(() => {
+    if (tutorial === '1') {
+      start();
+      router.setParams({ tutorial: '' });
+    }
+  }, [tutorial, start, router]));
+
+  useEffect(() => {
+    if (previousSection.current === section) return;
+    previousSection.current = section;
+    // Start the new section at its top without bringing back the scrolled-away identity.
+    if (identityHeight.current > 0 && scrollOffset.current > identityHeight.current) {
+      scrollRef.current?.scrollTo({ y: identityHeight.current, animated: false });
+    }
+  }, [section]);
+
   return (
-    <View style={styles.screen}>
-      <View style={styles.sectionHeader}>
-        <ProfileIdentity />
+    <ScrollView
+      ref={scrollRef}
+      style={styles.screen}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 10) + 100 }}
+      stickyHeaderIndices={[1]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
+    >
+      <View
+        style={styles.identityHeader}
+        onLayout={event => { identityHeight.current = event.nativeEvent.layout.height; }}
+      >
+        <ProfileIdentity key={`${session?.user.id ?? "signed-out"}:${ageBand ?? "unknown"}`} userId={ageBand === "adult" ? session?.user.id : undefined} />
+      </View>
+      <View style={styles.stickySelector}>
         <View style={styles.sectionSelector}>
           {(['overview', 'progress'] as const).map((item) => (
             <Pressable
@@ -65,20 +107,14 @@ export default function ProfileScreen() {
           ))}
         </View>
       </View>
-      {section === 'progress' && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Open Progress Photos" onPress={() => router.push('/profile/progress-photos' as Href)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-          <Ionicons name="camera-outline" size={22} color={colors.primary} />
-          <Text style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 }}>Progress Photos</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-        </Pressable>
-      )}
       {section === 'overview' ? <ProfileOverview /> : <ProgressScreen />}
-    </View>
+    </ScrollView>
   );
 }
 
-function ProfileIdentity() {
+function ProfileIdentity({ userId }: { userId?: string }) {
+  const photo = useProfilePhoto(userId);
+  const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
   const router = useRouter();
   const { profile } = useProfile();
   const { currentWeight: currentWeightNumber, loading: weightLoading } = useProgress();
@@ -143,54 +179,84 @@ function ProfileIdentity() {
       : activityLevel;
 
   return (
-      <AppCard>
-        <Pressable
-          style={styles.identityTop}
-          onPress={() =>
-            router.push('/profile/edit')
-          }
-        >
-          <View style={styles.avatarWrap}>
+      <AppCard tone="hero">
+        <View style={styles.identityTop}>
+          <Pressable style={styles.avatarWrap} accessibilityRole="button"
+            accessibilityLabel={photo.url ? 'Change profile photo' : 'Add profile photo'}
+            accessibilityState={{ expanded: photoMenuOpen, disabled: !userId }}
+            disabled={!userId}
+            onPress={() => setPhotoMenuOpen(open => !open)}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {initials}
+              {photo.url ? (
+                <Image source={{ uri: photo.url }} style={styles.avatarImage}
+                  contentFit="cover" cachePolicy="none" accessibilityLabel="Profile photo" />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
+              {(photo.busy || (!!userId && photo.checking)) && <View style={styles.avatarLoading}><ActivityIndicator color={colors.primary} /></View>}
+            </View>
+            {!!userId && <View style={styles.avatarEditBadge}>
+              <Ionicons name="camera-outline" size={13} color={colors.onPrimary} />
+            </View>}
+          </Pressable>
+
+          <Pressable style={styles.identityEdit} accessibilityRole="button"
+            accessibilityLabel="Edit personal information" onPress={() => router.push('/profile/edit')}>
+            <View style={styles.identityCopy}>
+              <Text style={styles.identityName}>
+                {firstName}
               </Text>
+
+              <View style={styles.identityMetaRow}>
+                <View style={styles.statusDot} />
+                <Text style={styles.identityMeta}>
+                  {goalDirection}
+                </Text>
+                <Text style={styles.metaDivider}>
+                  •
+                </Text>
+                <Text style={styles.identityMeta}>
+                  {activityDisplay}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.avatarEditBadge}>
-              <Ionicons
-                name="pencil"
-                size={12}
-                color={colors.background}
-              />
-            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        </View>
+        {photoMenuOpen && !!userId && (
+          <View style={styles.photoMenu}>
+            <Text style={styles.photoMenuTitle}>Profile photo</Text>
+            <Text style={styles.photoMenuDescription}>Visible only in your account.</Text>
+            <Pressable style={styles.photoMenuRow} disabled={photo.busy}
+              accessibilityRole="button" onPress={() => void photo.change()}>
+              <Ionicons name="image-outline" size={20} color={colors.text} />
+              <Text style={styles.photoMenuAction}>{photo.url ? 'Change photo' : 'Choose photo'}</Text>
+            </Pressable>
+            {(photo.url || photo.error) && (
+              <Pressable style={styles.photoMenuRow} disabled={photo.busy}
+                accessibilityRole="button" onPress={() => void photo.remove()}>
+                <Ionicons name="trash-outline" size={20} color={colors.danger} />
+                <Text style={[styles.photoMenuAction, { color: colors.danger }]}>Remove photo</Text>
+              </Pressable>
+            )}
+            {photo.error && <>
+              <Text accessibilityRole="alert" style={styles.photoMenuError}>{photo.error}</Text>
+              <Pressable accessibilityRole="button" disabled={photo.busy} style={styles.photoMenuRow} onPress={() => void photo.refresh()}>
+                <Ionicons name="refresh-outline" size={20} color={colors.text} />
+                <Text style={styles.photoMenuAction}>Refresh photo</Text>
+              </Pressable>
+            </>}
+            <Pressable accessibilityRole="button" style={styles.photoMenuRow} onPress={() => setPhotoMenuOpen(false)}>
+              <Text style={styles.photoMenuAction}>Done</Text>
+            </Pressable>
           </View>
+        )}
 
-          <View style={styles.identityCopy}>
-            <Text style={styles.identityName}>
-              {firstName}
-            </Text>
-
-            <View style={styles.identityMetaRow}>
-              <View style={styles.statusDot} />
-              <Text style={styles.identityMeta}>
-                {goalDirection}
-              </Text>
-              <Text style={styles.metaDivider}>
-                •
-              </Text>
-              <Text style={styles.identityMeta}>
-                {activityDisplay}
-              </Text>
-            </View>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.textSecondary}
-          />
-        </Pressable>
 
         <View style={styles.identityStats}>
           <View style={styles.identityStat}>
@@ -233,364 +299,85 @@ function ProfileIdentity() {
 }
 
 function ProfileOverview() {
-
-  const insets = useSafeAreaInsets();
-
-
-
   const router = useRouter();
-
   const { profile } = useProfile();
-  const { start } = useTutorial();
-  const { currentWeight: currentWeightNumber, startingWeight, loading: weightLoading } = useProgress();
-
+  const { goal: stepGoal, goalLoading } = useDailyStepGoal();
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-
-
-  const calorieTarget =
-
-    profile?.dailyCalorieTarget ?? 2200;
-
-
-
-  const proteinTarget =
-
-    profile?.proteinTarget ?? 180;
-
-
-
-  const carbTarget =
-
-    profile?.carbTarget ?? 190;
-
-
-
-  const fatTarget =
-
-    profile?.fatTarget ?? 80;
-
-
-
-  const fitnessGoal =
-
-    profile?.fitnessGoal ?? 'Not set';
-
-
-
-  const goalWeightNumber =
-    profile?.goalWeight ?? null;
-
-  const weightRemaining =
-    currentWeightNumber !== null &&
-    goalWeightNumber !== null
-      ? Math.abs(
-          currentWeightNumber -
-            goalWeightNumber
-        )
-      : null;
-
-  const goalDirection =
-    currentWeightNumber !== null &&
-    goalWeightNumber !== null
-      ? currentWeightNumber >
-        goalWeightNumber
-        ? 'Lose Weight'
-        : currentWeightNumber <
-            goalWeightNumber
-          ? 'Gain Weight'
-          : 'Goal Reached'
-      : fitnessGoal;
-
-  const goalProgress = getWeightGoalProgress(startingWeight, currentWeightNumber, goalWeightNumber);
-
-  const settings = [
-    {
-      label: 'Personal Information',
-      icon: 'person-outline' as const,
-      onPress: () =>
-        router.push('/profile/edit'),
-    },
-    {
-      label: 'Fitness Goals',
-      icon: 'radio-button-on-outline' as const,
-      onPress: () =>
-        router.push('/profile/goals'),
-    },
-    {
-      label: 'Nutrition Settings',
-      icon: 'restaurant-outline' as const,
-      onPress: () =>
-        router.push('/profile/nutrition'),
-    },
-    {
-      label: 'App Tutorial',
-      icon: 'compass-outline' as const,
-      onPress: start,
-    },
-    {
-      label: 'Account Settings',
-      icon: 'settings-outline' as const,
-      onPress: () =>
-        router.push('/profile/account'),
-    },
+  const targets = [
+    { label: 'Calories', icon: 'flame-outline' as const, value: profile?.dailyCalorieTarget, unit: 'kcal' },
+    { label: 'Protein', icon: 'barbell-outline' as const, value: profile?.proteinTarget, unit: 'g' },
+    { label: 'Carbs', icon: 'leaf-outline' as const, value: profile?.carbTarget, unit: 'g' },
+    { label: 'Fat', icon: 'water-outline' as const, value: profile?.fatTarget, unit: 'g' },
   ];
 
   return (
-    <ScrollView
-      style={styles.screen}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[
-        styles.container,
-        {
-          paddingTop:
-            spacing.md,
-          paddingBottom:
-            Math.max(
-              insets.bottom,
-              10
-            ) + 100,
-        },
-      ]}
-    >
-
-
-      <AppCard>
-        <Pressable
-          style={styles.cardHeader}
-          onPress={() =>
-            router.push('/profile/goals')
-          }
-        >
-          <Text style={styles.cardTitle}>
-            Goal Progress
-          </Text>
-          <Ionicons
-            name="chevron-forward"
-            size={19}
-            color={colors.textSecondary}
-          />
-        </Pressable>
-
-        <View style={styles.goalSummary}>
-          <Text style={styles.goalName}>
-            {goalDirection}
-          </Text>
-
-          {weightRemaining !== null ? (
-            <View style={styles.remainingWrap}>
-              <Text style={styles.remainingValue}>
-                {weightRemaining.toFixed(1)} lbs
-              </Text>
-              <Text style={styles.remainingLabel}>
-                from goal
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        <View style={styles.progressTrack}>
-          <View
-            style={[
-              styles.progressFill,
-              {
-                width: `${weightLoading ? 0 : goalProgress}%`,
-              },
-            ]}
-          />
-        </View>
-
-        <View style={styles.progressLabels}>
-          <Text style={styles.progressLabel}>
-            {weightLoading ? 'Loading…' : currentWeightNumber !== null
-              ? `${currentWeightNumber} lbs`
-              : 'Current'}
-          </Text>
-          <Text style={styles.progressLabel}>
-            {goalWeightNumber !== null
-              ? `${goalWeightNumber} lbs`
-              : 'Goal'}
-          </Text>
-        </View>
-      </AppCard>
-
-      <AppCard>
+    <View style={styles.container}>
+      <AppCard tone="tonal">
         <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>
-            Daily Targets
-          </Text>
-
+          <Text style={styles.cardTitle}>Daily Targets</Text>
           <Pressable
-            onPress={() =>
-              router.push('/profile/nutrition')
-            }
-            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Edit nutrition targets"
+            onPress={() => router.push('/profile/nutrition')}
+            style={styles.editAction}
           >
-            <Text style={styles.editText}>
-              Edit
-            </Text>
+            <Text style={styles.editText}>Edit</Text>
           </Pressable>
         </View>
 
         <View style={styles.targetGrid}>
-          <View style={styles.targetTile}>
-            <View
-              style={[
-                styles.metricIcon,
-                styles.calorieIcon,
-              ]}
-            >
-              <Ionicons
-                name="flame"
-                size={20}
-                color="#FF5A5F"
-              />
+          {[targets.slice(0, 2), targets.slice(2)].map((row, index) => (
+            <View key={index} style={styles.targetRow}>
+              {row.map(({ label, icon, value, unit }) => (
+                <View key={label} style={styles.targetTile}>
+                  <Ionicons name={icon} size={22} color={colors.accent} />
+                  <Text style={styles.targetValue}>
+                    {typeof value === 'number' && Number.isFinite(value)
+                      ? <>{value.toLocaleString()} <Text style={styles.targetUnit}>{unit}</Text></>
+                      : '—'}
+                  </Text>
+                  <Text style={styles.targetLabel}>{label}</Text>
+                </View>
+              ))}
             </View>
-            <View>
-              <Text style={styles.targetValue}>
-                {calorieTarget.toLocaleString()}
-              </Text>
-              <Text style={styles.targetLabel}>
-                Calories
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.targetTile}>
-            <View
-              style={[
-                styles.metricIcon,
-                styles.proteinIcon,
-              ]}
-            >
-              <Ionicons
-                name="barbell"
-                size={20}
-                color="#55B9FF"
-              />
-            </View>
-            <View>
-              <Text style={styles.targetValue}>
-                {proteinTarget}g
-              </Text>
-              <Text style={styles.targetLabel}>
-                Protein
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.targetTile}>
-            <View
-              style={[
-                styles.metricIcon,
-                styles.carbIcon,
-              ]}
-            >
-              <Ionicons
-                name="leaf"
-                size={20}
-                color="#F6B93B"
-              />
-            </View>
-            <View>
-              <Text style={styles.targetValue}>
-                {carbTarget}g
-              </Text>
-              <Text style={styles.targetLabel}>
-                Carbs
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.targetTile}>
-            <View
-              style={[
-                styles.metricIcon,
-                styles.fatIcon,
-              ]}
-            >
-              <Ionicons
-                name="water"
-                size={20}
-                color="#F6B93B"
-              />
-            </View>
-            <View>
-              <Text style={styles.targetValue}>
-                {fatTarget}g
-              </Text>
-              <Text style={styles.targetLabel}>
-                Fat
-              </Text>
-            </View>
-          </View>
+          ))}
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit daily step goal"
+          onPress={() => router.push('/profile/goals')}
+          style={styles.stepGoalRow}
+        >
+          <Ionicons name="footsteps-outline" size={22} color={colors.primary} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.stepGoalTitle}>Daily step goal</Text>
+            <Text style={styles.stepGoalValue}>{goalLoading ? 'Loading…' : `${stepGoal.toLocaleString()} steps`}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        </Pressable>
       </AppCard>
 
-      <AppCard>
-        <Text style={styles.cardTitle}>
-          Settings
-        </Text>
-
-        <View style={styles.settingsList}>
-          {settings.map(
-            (item, index) => (
-              <View key={item.label}>
-                <Pressable
-                  style={styles.settingRow}
-                  onPress={item.onPress}
-                >
-                  <View
-                    style={
-                      styles.settingLeft
-                    }
-                  >
-                    <Ionicons
-                      name={item.icon}
-                      size={20}
-                      color={colors.text}
-                    />
-                    <Text
-                      style={
-                        styles.settingText
-                      }
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={
-                      colors.textSecondary
-                    }
-                  />
-                </Pressable>
-
-                {index <
-                  settings.length - 1 && (
-                  <View
-                    style={styles.divider}
-                  />
-                )}
-              </View>
-            )
-          )}
-        </View>
-      </AppCard>
-    </ScrollView>
+      <SectionNavigationCard label="Fitness Goals" icon="radio-button-on-outline"
+        onPress={() => router.push('/profile/goals')} />
+      <SectionNavigationCard label="Account Settings" icon="settings-outline"
+        onPress={() => router.push('/profile/account')} />
+    </View>
   );
 }
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
-    sectionHeader: {
+    identityHeader: {
       paddingTop: spacing.md,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: spacing.md,
       paddingBottom: spacing.sm,
-      gap: spacing.sm,
+    },
+    stickySelector: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
       backgroundColor: colors.background,
     },
     sectionSelector: {
@@ -608,7 +395,7 @@ function createStyles(colors: ThemeColors) {
       borderRadius: 10,
     },
     sectionTabActive: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.accentSurface,
     },
     sectionTabText: {
       fontSize: 14,
@@ -622,7 +409,7 @@ function createStyles(colors: ThemeColors) {
     },
 
     container: {
-      padding: spacing.lg,
+      padding: spacing.md,
       gap: spacing.md,
     },
 
@@ -632,6 +419,15 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
+    identityEdit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    avatarImage: { width: '100%', height: '100%', borderRadius: 28 },
+    avatarLoading: { ...StyleSheet.absoluteFill, borderRadius: 28, backgroundColor: colors.surfaceSecondary, justifyContent: 'center', alignItems: 'center' },
+    photoMenu: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 },
+    photoMenuTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
+    photoMenuDescription: { color: colors.textSecondary, fontSize: 13 },
+    photoMenuRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    photoMenuAction: { color: colors.text, fontSize: 16, fontWeight: '500' },
+    photoMenuError: { color: colors.danger, fontSize: 13 },
     avatarWrap: {
       width: 56,
       height: 56,
@@ -642,6 +438,7 @@ function createStyles(colors: ThemeColors) {
       width: 56,
       height: 56,
       borderRadius: 28,
+      overflow: 'hidden',
       borderWidth: 2,
       borderColor:
         colors.primary,
@@ -760,172 +557,34 @@ function createStyles(colors: ThemeColors) {
 
     cardTitle: {
       color: colors.text,
-      fontSize: 18,
-      fontWeight: '700',
-      letterSpacing: -0.35,
-    },
-
-    goalSummary: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent:
-        'space-between',
-      gap: spacing.md,
-      marginTop: spacing.md,
-    },
-
-    goalName: {
-      flex: 1,
-      color: colors.text,
-      fontSize: 15,
+      fontSize: 20,
       fontWeight: '600',
     },
-
-    remainingWrap: {
-      alignItems: 'flex-end',
-    },
-
-    remainingValue: {
-      color: colors.text,
-      fontSize: 17,
-      fontWeight: '800',
-    },
-
-    remainingLabel: {
-      color:
-        colors.textSecondary,
-      fontSize: 10,
-      marginTop: 1,
-    },
-
-    progressTrack: {
-      height: 12,
-      borderRadius: 999,
-      backgroundColor:
-        colors.surfaceSecondary,
-      overflow: 'hidden',
-      marginTop: spacing.md,
-    },
-
-    progressFill: {
-      height: '100%',
-      borderRadius: 999,
-      backgroundColor:
-        colors.primary,
-    },
-
-    progressLabels: {
-      flexDirection: 'row',
-      justifyContent:
-        'space-between',
-      marginTop: 8,
-    },
-
-    progressLabel: {
-      color:
-        colors.textSecondary,
-      fontSize: 10,
-      fontWeight: '600',
-    },
-
-    editText: {
-      color: colors.primary,
-      fontSize: 12,
-      fontWeight: '700',
-    },
-
-    targetGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 10,
-      marginTop: spacing.md,
-    },
-
+    editAction: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
+    editText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+    targetGrid: { gap: 10 },
+    targetRow: { flexDirection: 'row', gap: 10 },
     targetTile: {
-      width: '48%',
-      minHeight: 68,
-      borderRadius: 12,
-      backgroundColor:
-        colors.surfaceSecondary,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-    },
-
-    metricIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    calorieIcon: {
-      backgroundColor:
-        'rgba(255,90,95,0.10)',
-    },
-
-    proteinIcon: {
-      backgroundColor:
-        'rgba(85,185,255,0.10)',
-    },
-
-    carbIcon: {
-      backgroundColor:
-        'rgba(246,185,59,0.10)',
-    },
-
-    fatIcon: {
-      backgroundColor:
-        'rgba(246,185,59,0.10)',
-    },
-
-    targetValue: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: '800',
-      letterSpacing: -0.3,
-    },
-
-    targetLabel: {
-      color:
-        colors.textSecondary,
-      fontSize: 10,
-      marginTop: 2,
-    },
-
-    settingsList: {
-      marginTop: spacing.sm,
-    },
-
-    settingRow: {
-      minHeight: 48,
-      flexDirection: 'row',
-      justifyContent:
-        'space-between',
-      alignItems: 'center',
-      paddingVertical: 8,
-    },
-
-    settingLeft: {
       flex: 1,
+      minWidth: 0,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 12,
+      gap: 6,
+    },
+    targetValue: { color: colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+    targetUnit: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+    targetLabel: { color: colors.textSecondary, fontSize: 13 },
+    stepGoalRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
+      paddingTop: 12,
+      minHeight: 50,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
     },
-
-    settingText: {
-      color: colors.text,
-      fontSize: 14,
-      fontWeight: '500',
-    },
-
-    divider: {
-      height: 1,
-      backgroundColor:
-        colors.border,
-    },
-    });
+    stepGoalTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
+    stepGoalValue: { color: colors.textSecondary, fontSize: 13 },
+  });
 }

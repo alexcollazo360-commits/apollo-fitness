@@ -33,15 +33,15 @@ export async function listProgressPhotos(userId: string, count: number) {
   const files: { name: string }[] = [];
   // Request one extra to decide whether to show a Load More action.
   const target = count + 1;
-  for (let offset = 0; offset < target;) {
-    const limit = Math.min(target - offset, 100);
+  for (let offset = 0; files.length < target;) {
+    const limit = Math.min(target - files.length, 100);
     const { data, error } = await storage.list(userId, { limit, offset, sortBy: { column: 'name', order: 'desc' } });
     if (error) throw error;
-    files.push(...(data ?? []));
+    files.push(...(data ?? []).filter(f => /^\d{4}-\d{2}-\d{2}_\d+_[a-f0-9-]+\.jpg$/i.test(f.name)));
     if (!data || data.length < limit) break;
     offset += data.length;
   }
-  const photos = files.slice(0, count).filter(f => /^\d{4}-\d{2}-\d{2}_\d+_[a-f0-9-]+\.jpg$/i.test(f.name)).map(f => ({
+  const photos = files.slice(0, count).map(f => ({
     name: f.name, date: f.name.slice(0, 10), path: `${userId}/${f.name}`, url: null as string | null,
   }));
   for (let start = 0; start < photos.length; start += 40) {

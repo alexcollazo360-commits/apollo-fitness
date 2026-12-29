@@ -67,7 +67,7 @@ function formatNutrition(
 
 export default function RecipeScreen() {
   const { colors, resolvedAppearance } = useAppearance();
-  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
   const styles = useMemo(
     () => createStyles(colors, resolvedAppearance),
     [colors, resolvedAppearance]
@@ -2149,7 +2149,7 @@ export default function RecipeScreen() {
 }
 
 function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearance) {
-  const onPrimary = resolvedAppearance === 'dark' ? '#08110B' : '#FFFFFF';
+  const onPrimary = colors.onPrimary;
   return StyleSheet.create({
     loadingScreen: {
       flex: 1,
@@ -2174,7 +2174,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     },
 
     content: {
-      padding: 20,
+      padding: 16,
       paddingBottom: 60,
     },
 
@@ -2198,8 +2198,8 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
 
     title: {
       color: colors.text,
-      fontSize: 30,
-      fontWeight: '800',
+      fontSize: 28,
+      fontWeight: '700',
     },
 
     subtitle: {
@@ -2212,11 +2212,7 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     },
 
     section: {
-      backgroundColor:
-        colors.surface,
-      borderWidth: 1,
-      borderColor:
-        colors.border,
+      backgroundColor: colors.surface,
       borderRadius: 16,
       padding: 16,
       marginBottom: 16,
@@ -2237,9 +2233,8 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     sectionTitle: {
       color:
         colors.textSecondary,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 1,
+      fontSize: 13,
+      fontWeight: '600',
       marginBottom: 12,
     },
 

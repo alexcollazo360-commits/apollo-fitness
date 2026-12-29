@@ -19,6 +19,8 @@ import {
   type ThemeColors,
 } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
+import { useProfile } from '../../context/ProfileContext';
+import { SectionNavigationCard } from '../../components/PlannerCard';
 import { supabase } from '../../lib/supabase';
 
 const APPEARANCE_OPTIONS: {
@@ -47,6 +49,7 @@ export default function AccountSettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, preference, setPreference } = useAppearance();
+  const { ageBand, profile } = useProfile();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   async function handleSignOut() {
@@ -159,6 +162,14 @@ export default function AccountSettingsScreen() {
         </Pressable>
       </AppCard>
 
+      {ageBand === 'adult' && profile?.onboardingCompleted && (
+        <AppCard>
+          <Text style={styles.sectionTitle}>Help & Support</Text>
+          <SectionNavigationCard label="App Tutorial" icon="compass-outline"
+            onPress={() => router.dismissTo({ pathname: '/(tabs)/profile', params: { section: 'overview', tutorial: '1' } } as Href)} />
+        </AppCard>
+      )}
+
       <AppCard>
         <Text style={styles.sectionTitle}>Legal & Privacy</Text>
         <Pressable accessibilityRole="link" onPress={() => router.push('/legal/terms' as Href)}><Text style={{ color: colors.primary, fontWeight: '700', paddingVertical: 8 }}>Terms of Service</Text></Pressable>
@@ -192,7 +203,7 @@ function createStyles(colors: ThemeColors) {
       backgroundColor: colors.background,
     },
     container: {
-      padding: spacing.lg,
+      padding: spacing.md,
       paddingBottom: spacing.xxl,
       gap: spacing.md,
     },
@@ -273,7 +284,7 @@ function createStyles(colors: ThemeColors) {
       alignItems: 'center',
     },
     signOutButtonText: {
-      color: '#FFFFFF',
+      color: colors.background,
       fontSize: fontSize.body,
       fontWeight: '700',
     },
