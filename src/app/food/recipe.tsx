@@ -7,6 +7,7 @@ import {
 } from 'expo-router';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SecondaryPageHeader from '../../components/SecondaryPageHeader';
 
 import {
   useEffect,
@@ -681,10 +682,18 @@ export default function RecipeScreen() {
       }
     }
 
-    router.replace(
-      '/(tabs)/food'
-    );
+    returnToLibrary();
   }
+
+  function returnToLibrary() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/food/recipes');
+  }
+
+  const header = (
+    <SecondaryPageHeader title={isEditing ? 'Edit Recipe' : 'Create Recipe'}
+      onBack={returnToLibrary} backLabel="Back" backDisabled={saving} />
+  );
 
   if (
     isEditing &&
@@ -693,25 +702,13 @@ export default function RecipeScreen() {
       recipeId
   ) {
     return (
-      <View
-        style={
-          styles.loadingScreen
-        }
-      >
-        <ActivityIndicator
-          size="large"
-          color={
-            colors.primary
-          }
-        />
-
-        <Text
-          style={
-            styles.loadingText
-          }
-        >
-          Loading recipe...
-        </Text>
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        {header}
+        <View style={styles.loadingScreen}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading recipe...</Text>
+        </View>
       </View>
     );
   }
@@ -721,75 +718,22 @@ export default function RecipeScreen() {
       <Stack.Screen
         options={{
           headerShown: false,
+          gestureEnabled: !saving,
         }}
       />
 
       <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={
-          Platform.OS === 'ios'
-            ? 'padding'
-            : undefined
-        }
+        style={[styles.screen, { paddingTop: insets.top }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {header}
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            {
-              paddingTop:
-                insets.top + 24,
-              paddingBottom:
-                Math.max(
-                  insets.bottom,
-                  10
-                ) + 48,
-            },
+            { paddingBottom: Math.max(insets.bottom, 10) + 48 },
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          <View
-            style={
-              styles.header
-            }
-          >
-            <Pressable
-              style={
-                styles.backButton
-              }
-              onPress={() =>
-                router.replace(
-                  '/(tabs)/food'
-                )
-              }
-            >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={
-                  colors.text
-                }
-              />
-
-              <Text
-                style={
-                  styles.backText
-                }
-              >
-                Food
-              </Text>
-            </Pressable>
-          </View>
-
-          <Text
-            style={
-              styles.title
-            }
-          >
-            {isEditing
-              ? 'Edit Recipe'
-              : 'Create Recipe'}
-          </Text>
-
           <Text
             style={
               styles.subtitle
@@ -2176,30 +2120,6 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
     content: {
       padding: 16,
       paddingBottom: 60,
-    },
-
-    header: {
-      marginBottom: 18,
-    },
-
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      alignSelf:
-        'flex-start',
-      gap: 4,
-    },
-
-    backText: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-
-    title: {
-      color: colors.text,
-      fontSize: 28,
-      fontWeight: '700',
     },
 
     subtitle: {

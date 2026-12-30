@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import AppCard from '../../components/AppCard';
+import LogAccordion from '../../components/LogAccordion';
 import PlannerCard, { SectionNavigationCard } from '../../components/PlannerCard';
 import { useAppearance } from '../../context/AppearanceContext';
 
@@ -1023,251 +1024,67 @@ export default function FoodScreen() {
               targets...
             </Text>
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showFoodLog }}
-            onPress={() => setShowFoodLog((previous) => !previous)}
-            style={styles.foodLogToggle}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.foodLogTitle}>Today's food log</Text>
-              <Text style={styles.secondaryText}>{foodEntries.length} {foodEntries.length === 1 ? 'item' : 'items'} logged</Text>
-            </View>
-            <Ionicons name={showFoodLog ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
-          </Pressable>
-          {showFoodLog && (
-            <View style={styles.foodLogList}>
-        {mealSections.map(
-          (meal) => {
-            const mealEntries =
-              foodEntries.filter(
-                (entry) =>
-                  entry.meal ===
-                  meal
-              );
-
-            const mealCalories =
-              mealEntries.reduce(
-                (
-                  total,
-                  entry
-                ) =>
-                  total +
-                  entry.calories,
-                0
-              );
-
-            return (
-              <View key={meal} style={styles.mealLogGroup}>
-                <View
-                  style={
-                    styles.cardHeader
-                  }
-                >
-                  <View
-                    style={
-                      styles.mealTitleArea
-                    }
-                  >
-                    <Text
-                      style={
-                        styles.cardTitle
-                      }
-                    >
-                      {meal}
-                    </Text>
-
-                    {mealEntries.length >
-                      0 && (
-                      <Text
-                        style={
-                          styles.mealCalories
-                        }
-                      >
-                        {mealCalories}{' '}
-                        kcal
-                      </Text>
-                    )}
-                  </View>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add food to ${meal}`}
-                    onPress={() => router.push({ pathname: '/food/add', params: { meal } })}
-                    style={styles.mealLogAdd}
-                  >
-                    <Ionicons name="add" size={18} color={colors.primary} />
-                    <Text style={styles.mealLogAddText}>Add</Text>
-                  </Pressable>
-                </View>
-
-                {mealEntries.length ===
-                0 ? (
-                  <>
-                    <Text
-                      style={
-                        styles.emptyTitle
-                      }
-                    >
-                      No foods logged
-                    </Text>
-
-                    <Text
-                      style={
-                        styles.secondaryText
-                      }
-                    >
-                      Foods assigned
-                      to{' '}
-                      {meal.toLowerCase()}{' '}
-                      will appear here.
-                    </Text>
-                  </>
-                ) : (
-                  mealEntries.map(
-                    (entry) => (
-                      <View
-                        key={
-                          entry.id
-                        }
-                        style={
-                          styles.foodEntry
-                        }
-                      >
-                        <Pressable
-                          style={
-                            styles.foodEntryContent
-                          }
-                          onPress={() =>
-                            router.push(
-                              {
-                                pathname:
-                                  '/food/add',
-
-                                params: {
-                                  id: entry.id,
-                                },
-                              }
-                            )
-                          }
-                        >
-                          <View
-                            style={
-                              styles.foodEntryInfo
-                            }
-                          >
-                            <Text
-                              style={
-                                styles.foodName
-                              }
-                            >
-                              {
-                                entry.name
-                              }
-                            </Text>
-
-                            <Text
-                              style={
-                                styles.foodDetails
-                              }
-                            >
-                              {entry.serving ||
-                                'Serving not specified'}
-                            </Text>
+          <AppCard style={styles.foodLogPanel}>
+            <LogAccordion
+              title="Today's food log"
+              subtitle={`${foodEntries.length} ${foodEntries.length === 1 ? 'item' : 'items'} logged`}
+              expanded={showFoodLog}
+              onToggle={() => setShowFoodLog(previous => !previous)}
+              renderContent={() => mealSections.map(meal => {
+                const mealEntries = foodEntries.filter(entry => entry.meal === meal);
+                const mealCalories = mealEntries.reduce((total, entry) => total + entry.calories, 0);
+                return (
+                  <AppCard key={meal} tone="plain" style={styles.mealLogCard}>
+                    <View style={styles.logRecordHeader}>
+                      <View style={styles.logRecordInfo}>
+                        <Text style={styles.logRecordName}>{meal}</Text>
+                        <Text style={styles.logRecordDetail}>
+                          {mealEntries.length} {mealEntries.length === 1 ? 'item' : 'items'} logged
+                        </Text>
+                      </View>
+                      <View style={styles.logRecordValue}>
+                        <Text style={styles.logRecordTag}>{mealCalories} kcal</Text>
+                      </View>
+                    </View>
+                    {mealEntries.map(entry => (
+                      <View key={entry.id} style={styles.logEntry}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${entry.name}`}
+                          onPress={() => router.push({ pathname: '/food/add', params: { id: entry.id } })}
+                          style={styles.logRecordHeader}>
+                          <View style={styles.logRecordInfo}>
+                            <Text style={styles.logEntryName}>{entry.name}</Text>
+                            <Text style={styles.logRecordDetail}>{entry.serving || 'Serving not specified'}</Text>
                           </View>
-
-                          <View
-                            style={
-                              styles.foodNutrition
-                            }
-                          >
-                            <Text
-                              style={
-                                styles.foodCalories
-                              }
-                            >
-                              {
-                                entry.calories
-                              }{' '}
-                              kcal
-                            </Text>
-
-                            <Text
-                              style={
-                                styles.foodMacros
-                              }
-                            >
-                              P{' '}
-                              {
-                                entry.protein
-                              }
-                              g · C{' '}
-                              {
-                                entry.carbs
-                              }
-                              g · F{' '}
-                              {
-                                entry.fat
-                              }
-                              g
-                            </Text>
-                          </View>
+                          <Text style={styles.logRecordTag}>{entry.calories} kcal</Text>
                         </Pressable>
-
-                        <View
-                          style={
-                            styles.entryActions
-                          }
-                        >
-                          <Pressable
-                            onPress={() =>
-                              router.push(
-                                {
-                                  pathname:
-                                    '/food/add',
-
-                                  params: {
-                                    id: entry.id,
-                                  },
-                                }
-                              )
-                            }
-                          >
-                            <Text
-                              style={
-                                styles.editButtonText
-                              }
-                            >
-                              Edit
-                            </Text>
+                        <Text style={styles.logRecordDetail}>P {entry.protein}g · C {entry.carbs}g · F {entry.fat}g</Text>
+                        <View style={styles.logEntryActions}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${entry.name}`}
+                            onPress={() => router.push({ pathname: '/food/add', params: { id: entry.id } })}
+                            style={styles.logTextAction}>
+                            <Text style={styles.logTextActionLabel}>Edit</Text>
                           </Pressable>
-
-                          <Pressable
-                            onPress={() =>
-                              deleteFoodEntry(
-                                entry.id
-                              )
-                            }
-                          >
-                            <Text
-                              style={
-                                styles.deleteButtonText
-                              }
-                            >
-                              Delete
-                            </Text>
+                          <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${entry.name}`}
+                            onPress={() => deleteFoodEntry(entry.id)} style={styles.logDeleteAction}>
+                            <Text style={styles.logDeleteLabel}>Delete</Text>
                           </Pressable>
                         </View>
                       </View>
-                    )
-                  )
-                )}
-              </View>
-            );
-          }
-        )}
-            </View>
-          )}
+                    ))}
+                    <View style={styles.logRecordFooter}>
+                      <View style={{ flex: 1 }} />
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Add food to ${meal}`}
+                        onPress={() => router.push({ pathname: '/food/add', params: { meal } })}
+                        style={styles.logTextAction}>
+                        <Ionicons name="add" size={16} color={colors.primary} />
+                        <Text style={styles.logTextActionLabel}>Add food</Text>
+                      </Pressable>
+                    </View>
+                  </AppCard>
+                );
+              })}
+            />
+          </AppCard>
         </AppCard>
 
         <PlannerCard filter="meal" />
@@ -1275,110 +1092,56 @@ export default function FoodScreen() {
         <SectionNavigationCard label="Recipes" icon="restaurant-outline" onPress={handleViewRecipes} />
 
         <AppCard tone="tonal">
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showRecentRecipes }}
-            onPress={() => setShowRecentRecipes(previous => !previous)} style={styles.recentRecipesToggle}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.foodLogTitle}>Recently logged recipes</Text>
-              <Text style={styles.secondaryText}>{recentRecipes.length} {recentRecipes.length === 1 ? 'recipe' : 'recipes'}</Text>
-            </View>
-            <Ionicons name={showRecentRecipes ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
-          </Pressable>
-          {showRecentRecipes && (
-            <View style={styles.foodLogList}>
-          {recentRecipesLoading ||
-          recipesLoading ||
-          curatedLoading ? (
-            <View style={styles.recipeLoading}>
-              <ActivityIndicator
-                size="small"
-                color={colors.primary}
-              />
-              <Text style={styles.secondaryText}>
-                Loading recent recipes...
-              </Text>
-            </View>
-          ) : recentRecipes.length === 0 ? (
-            <View style={styles.emptyRecipes}>
-              <Text style={styles.emptyTitle}>
-                No recent recipes
-              </Text>
-              <Text style={styles.secondaryText}>
-                Recipes you log will appear here for quick access.
-              </Text>
-            </View>
-          ) : (
-            <>
-              {recentRecipes.map(
-                ({ recipe, source }) => {
-                  const perServing =
-                    calculatePerServing(recipe);
-
-                  return (
-                    <View
-                      key={`${source}:${recipe.id}`}
-                      style={styles.recipeCard}
-                    >
-                      <View style={styles.recipeCardTop}>
-                        <View style={styles.recipeInfo}>
-                          <Text style={styles.recipeName}>
-                            {recipe.name}
-                          </Text>
-                          <Text style={styles.recipeServingText}>
-                            {source === 'apollo'
-                              ? 'Apollo Recipe'
-                              : 'My Recipe'}{' '}
-                            · {recipe.servings}{' '}
-                            {recipe.servings === 1
-                              ? 'serving'
-                              : 'servings'}
-                          </Text>
-                        </View>
-
-                        <View style={styles.recipeCaloriesArea}>
-                          <Text style={styles.recipeCalories}>
-                            {perServing.calories}
-                          </Text>
-                          <Text style={styles.recipeCaloriesLabel}>
-                            kcal / serving
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.recipeMacroRow}>
-                        <Text style={styles.recipeMacroText}>
-                          P {perServing.protein}g
-                        </Text>
-                        <Text style={styles.recipeMacroText}>
-                          C {perServing.carbs}g
-                        </Text>
-                        <Text style={styles.recipeMacroText}>
-                          F {perServing.fat}g
-                        </Text>
-                      </View>
-
-                      <View style={styles.recipeActions}>
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.logRecipeButton,
-                            pressed && styles.pressed,
-                          ]}
-                          onPress={() =>
-                            openLogRecipe(recipe)
-                          }
-                        >
-                          <Text style={styles.logRecipeButtonText}>
-                            Log Again
-                          </Text>
-                        </Pressable>
-                      </View>
+          <LogAccordion
+            title="Recently logged recipes"
+            subtitle={recentRecipesLoading || recipesLoading || curatedLoading
+              ? 'Loading recipes...'
+              : `${recentRecipes.length} ${recentRecipes.length === 1 ? 'recipe' : 'recipes'}`}
+            expanded={showRecentRecipes}
+            onToggle={() => setShowRecentRecipes(previous => !previous)}
+            renderContent={() => recentRecipesLoading || recipesLoading || curatedLoading ? (
+              <View style={styles.recipeLoading}>
+                <ActivityIndicator color={colors.primary} accessibilityLabel="Loading recent recipes" />
+              </View>
+            ) : recentRecipes.length === 0 ? (
+              <AppCard>
+                <Text style={styles.emptyTitle}>No recent recipes</Text>
+                <Text style={styles.secondaryText}>Recipes you log will appear here for quick access.</Text>
+              </AppCard>
+            ) : recentRecipes.map(({ recipe, source }) => {
+              const perServing = calculatePerServing(recipe);
+              return (
+                <AppCard key={`${source}:${recipe.id}`}>
+                  <View style={styles.logRecordHeader}>
+                    <View style={styles.logRecordInfo}>
+                      <Text style={styles.logRecordName}>{recipe.name}</Text>
+                      <Text style={styles.logRecordDetail}>{recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}</Text>
                     </View>
-                  );
-                }
-              )}
-            </>
-          )}
-            </View>
-          )}
+                    <Text style={[styles.logRecordTag, styles.recipeSourceTag]}>{source === 'apollo' ? 'Apollo recipe' : 'My recipe'}</Text>
+                  </View>
+                  <View style={styles.logStatRow}>
+                    {([
+                      ['Protein', perServing.protein],
+                      ['Carbs', perServing.carbs],
+                      ['Fat', perServing.fat],
+                    ] as const).map(([label, value]) => (
+                      <View key={label} style={styles.logStat}>
+                        <Text style={styles.logStatValue}>{value}g</Text>
+                        <Text style={styles.logStatLabel}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={styles.logRecordFooter}>
+                    <Text style={styles.logFooterCopy}>{perServing.calories} kcal / serving</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Log ${recipe.name} again`}
+                      onPress={() => openLogRecipe(recipe)} style={({ pressed }) => [styles.logTextAction, pressed && styles.pressed]}>
+                      <Text style={styles.logTextActionLabel}>Log again</Text>
+                    </Pressable>
+                  </View>
+                </AppCard>
+              );
+            })}
+          />
         </AppCard>
       </ScrollView>
 
@@ -1624,16 +1387,28 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    foodLogToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, backgroundColor: colors.surface, borderRadius: 12, padding: 12 },
-    recentRecipesToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-    foodLogTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-    foodLogList: { gap: spacing.md, paddingTop: spacing.sm },
-    mealLogGroup: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.sm },
-    mealLogAdd: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 44, paddingHorizontal: spacing.sm },
-    mealLogAddText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
-
-
-
+    foodLogPanel: { borderRadius: 12, padding: 12 },
+    mealLogCard: { padding: 12, borderRadius: 12 },
+    logRecordHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
+    logRecordInfo: { flex: 1, minWidth: 0 },
+    logRecordName: { color: colors.text, fontSize: fontSize.subtitle, fontWeight: '700' },
+    logRecordDetail: { color: colors.textSecondary, fontSize: fontSize.small, marginTop: spacing.xs },
+    recipeSourceTag: { maxWidth: '43%', textTransform: 'uppercase', letterSpacing: 0.5 },
+    logRecordValue: { alignItems: 'flex-end', flexShrink: 1 },
+    logRecordTag: { color: colors.primary, fontSize: fontSize.small, fontWeight: '700', textAlign: 'right', flexShrink: 1 },
+    logEntry: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm, gap: spacing.xs },
+    logEntryName: { color: colors.text, fontSize: fontSize.body, fontWeight: '600' },
+    logEntryActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
+    logStatRow: { flexDirection: 'row', gap: spacing.sm },
+    logStat: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceSecondary, borderRadius: 10, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, alignItems: 'center' },
+    logStatValue: { color: colors.text, fontSize: fontSize.subtitle, fontWeight: '700', textAlign: 'center' },
+    logStatLabel: { color: colors.textSecondary, fontSize: 10, marginTop: spacing.xs, textAlign: 'center' },
+    logRecordFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    logFooterCopy: { flex: 1, minWidth: 0, color: colors.textSecondary, fontSize: fontSize.small, fontWeight: '600' },
+    logTextAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, gap: 4 },
+    logTextActionLabel: { color: colors.primary, fontSize: fontSize.small, fontWeight: '700' },
+    logDeleteAction: { minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
+    logDeleteLabel: { color: colors.danger, fontSize: fontSize.small, fontWeight: '700' },
 
     cardTitle: {
       color: colors.text,
@@ -1644,117 +1419,7 @@ function createStyles(colors: ThemeColors) {
       fontWeight: '600',
     },
 
-    recipeLoading: {
-      flexDirection: 'row',
-
-      alignItems: 'center',
-
-      gap: spacing.sm,
-
-      paddingVertical:
-        spacing.md,
-    },
-
-    emptyRecipes: {
-      borderTopColor:
-        colors.border,
-
-      borderTopWidth: 1,
-
-      paddingTop:
-        spacing.md,
-
-      gap: spacing.xs,
-    },
-
-    recipeCard: {
-      borderTopColor:
-        colors.border,
-
-      borderTopWidth: 1,
-
-      paddingTop:
-        spacing.md,
-
-      marginTop:
-        spacing.sm,
-
-      gap: spacing.sm,
-    },
-
-    recipeCardTop: {
-      flexDirection: 'row',
-
-      justifyContent:
-        'space-between',
-
-      alignItems:
-        'flex-start',
-
-      gap: spacing.md,
-    },
-
-    recipeInfo: {
-      flex: 1,
-    },
-
-    recipeName: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.subtitle,
-
-      fontWeight: '700',
-    },
-
-    recipeServingText: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      marginTop:
-        spacing.xs,
-    },
-
-    recipeCaloriesArea: {
-      alignItems: 'flex-end',
-    },
-
-    recipeCalories: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.title,
-
-      fontWeight: '700',
-    },
-
-    recipeCaloriesLabel: {
-      color:
-        colors.textSecondary,
-
-      fontSize: 11,
-
-      marginTop: 2,
-    },
-
-    recipeMacroRow: {
-      flexDirection: 'row',
-
-      gap: spacing.md,
-    },
-
-    recipeMacroText: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '600',
-    },
+    recipeLoading: { paddingVertical: spacing.lg, alignItems: 'center' },
 
     recipeDescription: {
       color:
@@ -1766,43 +1431,8 @@ function createStyles(colors: ThemeColors) {
       lineHeight: 18,
     },
 
-    recipeActions: {
-      flexDirection: 'row',
 
-      alignItems: 'center',
 
-      gap: spacing.sm,
-
-      marginTop:
-        spacing.xs,
-    },
-
-    logRecipeButton: {
-      flex: 1,
-
-      backgroundColor:
-        colors.primary,
-
-      borderRadius: 9,
-
-      paddingVertical:
-        spacing.sm,
-
-      paddingHorizontal:
-        spacing.md,
-
-      alignItems: 'center',
-    },
-
-    logRecipeButtonText: {
-      color:
-        colors.background,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '800',
-    },
 
     editRecipeButton: {
       borderColor:
@@ -2249,21 +1879,7 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    mealTitleArea: {
-      flex: 1,
 
-      gap: spacing.xs,
-    },
-
-    mealCalories: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '600',
-    },
 
 
 
@@ -2570,100 +2186,16 @@ function createStyles(colors: ThemeColors) {
         fontSize.body,
     },
 
-    foodEntry: {
-      borderTopColor:
-        colors.border,
 
-      borderTopWidth: 1,
 
-      paddingVertical:
-        spacing.md,
 
-      gap: spacing.sm,
-    },
 
-    foodEntryContent: {
-      flexDirection: 'row',
 
-      justifyContent:
-        'space-between',
 
-      alignItems: 'center',
 
-      gap: spacing.md,
-    },
 
-    foodEntryInfo: {
-      flex: 1,
-    },
 
-    foodName: {
-      color: colors.text,
 
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '600',
-    },
-
-    foodDetails: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      marginTop:
-        spacing.xs,
-    },
-
-    foodNutrition: {
-      alignItems: 'flex-end',
-    },
-
-    foodCalories: {
-      color: colors.text,
-
-      fontSize:
-        fontSize.body,
-
-      fontWeight: '600',
-    },
-
-    foodMacros: {
-      color:
-        colors.textSecondary,
-
-      fontSize:
-        fontSize.small,
-
-      marginTop:
-        spacing.xs,
-    },
-
-    entryActions: {
-      flexDirection: 'row',
-
-      gap: spacing.md,
-    },
-
-    editButtonText: {
-      color: colors.primary,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '600',
-    },
-
-    deleteButtonText: {
-      color: colors.danger,
-
-      fontSize:
-        fontSize.small,
-
-      fontWeight: '600',
-    },
 
     pressed: {
       opacity: 0.75,

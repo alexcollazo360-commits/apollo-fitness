@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppCard from '../../components/AppCard';
+import PerformanceTargetsEditor from '../../components/PerformanceTargetsEditor';
 import { fontSize, spacing, type ThemeColors } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useProfile } from '../../context/ProfileContext';
@@ -74,7 +75,7 @@ export default function GoalsScreen() {
     >
       <View style={styles.header}>
         <Text style={styles.screenTitle}>Update Goals</Text>
-        <Text style={styles.subtitle}>Set your goal weight, fitness goal, activity level, and daily steps.</Text>
+        <Text style={styles.subtitle}>Manage your daily steps, personal goals and performance targets.</Text>
       </View>
 
       <AppCard>
@@ -149,6 +150,8 @@ export default function GoalsScreen() {
           })}
         </View>
       </AppCard>
+
+      <PerformanceTargetsEditor disabled={saving} />
 
       <Pressable
         style={[styles.saveButton, saving && styles.saveButtonDisabled]}

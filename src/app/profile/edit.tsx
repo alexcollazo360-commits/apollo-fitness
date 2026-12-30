@@ -1,7 +1,11 @@
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +26,13 @@ import { useProfile } from '../../context/ProfileContext';
 import { useProgress } from '../../context/ProgressContext';
 
 export default function EditProfileScreen() {
+  const { session, ageBand } = useProfile();
+  return <EditProfileForm key={`${session?.user.id ?? 'signed-out'}:${ageBand ?? 'unknown'}`}
+    userId={ageBand === 'adult' ? session?.user.id : undefined} />;
+}
+
+function EditProfileForm({ userId }: { userId?: string }) {
+  const photo = useProfilePhoto(userId);
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
@@ -85,6 +96,11 @@ export default function EditProfileScreen() {
     }
 
   }, [profile]);
+
+  const initials = (displayName.trim() || profile?.displayName || 'AU')
+    .split(/\s+/).filter(Boolean).slice(0, 2)
+    .map(part => part[0].toUpperCase()).join('') || 'AU';
+  const formBusy = saving || photo.busy;
 
   async function handleSave() {
     const trimmedName =
@@ -224,6 +240,49 @@ export default function EditProfileScreen() {
         </Text>
       </View>
 
+      {!!userId && (
+        <AppCard tone="tonal">
+          <Text style={styles.sectionTitle}>Profile photo</Text>
+          <View style={styles.photoHeader}>
+            <View style={styles.avatar}>
+              {photo.url ? (
+                <Image source={{ uri: photo.url }} style={styles.avatarImage} contentFit="cover"
+                  cachePolicy="none" accessibilityLabel="Profile photo" />
+              ) : (
+                <Text style={styles.avatarInitials}>{initials}</Text>
+              )}
+              {(photo.busy || photo.checking) && (
+                <View style={styles.avatarLoading}><ActivityIndicator color={colors.primary} /></View>
+              )}
+            </View>
+            <View style={styles.photoActions}>
+              <Pressable accessibilityRole="button" disabled={formBusy || photo.checking}
+                onPress={() => void photo.change()} style={styles.photoAction}>
+                <Ionicons name="image-outline" size={19} color={colors.primary} />
+                <Text style={styles.photoActionText}>{photo.url ? 'Change photo' : 'Choose photo'}</Text>
+              </Pressable>
+              {(photo.url || photo.error) && (
+                <Pressable accessibilityRole="button" disabled={formBusy || photo.checking}
+                  onPress={() => void photo.remove()} style={styles.photoAction}>
+                  <Ionicons name="trash-outline" size={19} color={colors.danger} />
+                  <Text style={[styles.photoActionText, { color: colors.danger }]}>Remove photo</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+          <Text style={styles.photoDescription}>Private to your account. Photo changes save immediately.</Text>
+          {photo.error && (
+            <>
+              <Text accessibilityRole="alert" style={styles.photoError}>{photo.error}</Text>
+              <Pressable accessibilityRole="button" disabled={formBusy} onPress={() => void photo.refresh()} style={styles.photoAction}>
+                <Ionicons name="refresh-outline" size={19} color={colors.primary} />
+                <Text style={styles.photoActionText}>Refresh photo</Text>
+              </Pressable>
+            </>
+          )}
+        </AppCard>
+      )}
+
       <AppCard>
         <View
           style={
@@ -331,7 +390,7 @@ export default function EditProfileScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            disabled={saving}
+            disabled={formBusy}
             onPress={() => router.navigate({
               pathname: '/(tabs)/profile',
               params: { section: 'progress' },
@@ -345,11 +404,11 @@ export default function EditProfileScreen() {
       <Pressable
         style={[
           styles.saveButton,
-          saving &&
+          formBusy &&
             styles.saveButtonDisabled,
         ]}
         onPress={handleSave}
-        disabled={saving}
+        disabled={formBusy}
       >
         <Text
           style={
@@ -369,7 +428,7 @@ export default function EditProfileScreen() {
         onPress={() =>
           router.back()
         }
-        disabled={saving}
+        disabled={formBusy}
       >
         <Text
           style={
@@ -425,6 +484,18 @@ function createStyles(colors: ThemeColors) {
         fontSize.title,
       fontWeight: '600',
     },
+
+    photoHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.surface,
+      borderWidth: 2, borderColor: colors.border, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+    avatarImage: { width: '100%', height: '100%' },
+    avatarInitials: { color: colors.text, fontSize: 26, fontWeight: '700' },
+    avatarLoading: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+    photoActions: { flex: 1 },
+    photoAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    photoActionText: { color: colors.primary, fontSize: fontSize.body, fontWeight: '600' },
+    photoDescription: { color: colors.textSecondary, fontSize: fontSize.small },
+    photoError: { color: colors.danger, fontSize: fontSize.small },
 
     heightRow: {
       flexDirection: 'row',

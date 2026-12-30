@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Image } from 'expo-image';
 import { useProfilePhoto } from '../../hooks/useProfilePhoto';
 import { ProgressScreen } from './progress';
@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import AppCard from '../../components/AppCard';
+import PerformanceTargetsCard from '../../components/PerformanceTargetsCard';
 import { SectionNavigationCard } from '../../components/PlannerCard';
 import { useDailyStepGoal } from '../../hooks/useDailySteps';
 
@@ -114,7 +115,6 @@ export default function ProfileScreen() {
 
 function ProfileIdentity({ userId }: { userId?: string }) {
   const photo = useProfilePhoto(userId);
-  const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
   const router = useRouter();
   const { profile } = useProfile();
   const { currentWeight: currentWeightNumber, loading: weightLoading } = useProgress();
@@ -179,85 +179,31 @@ function ProfileIdentity({ userId }: { userId?: string }) {
       : activityLevel;
 
   return (
-      <AppCard tone="hero">
+      <AppCard tone="hero" style={styles.identityCard}>
+        <Pressable style={styles.identityEdit} accessibilityRole="button"
+          accessibilityLabel="Edit profile" onPress={() => router.push('/profile/edit')}>
+          <Ionicons name="settings-outline" size={23} color={colors.primary} />
+        </Pressable>
         <View style={styles.identityTop}>
-          <Pressable style={styles.avatarWrap} accessibilityRole="button"
-            accessibilityLabel={photo.url ? 'Change profile photo' : 'Add profile photo'}
-            accessibilityState={{ expanded: photoMenuOpen, disabled: !userId }}
-            disabled={!userId}
-            onPress={() => setPhotoMenuOpen(open => !open)}>
-            <View style={styles.avatar}>
-              {photo.url ? (
-                <Image source={{ uri: photo.url }} style={styles.avatarImage}
-                  contentFit="cover" cachePolicy="none" accessibilityLabel="Profile photo" />
-              ) : (
-                <Text style={styles.avatarText}>{initials}</Text>
-              )}
-              {(photo.busy || (!!userId && photo.checking)) && <View style={styles.avatarLoading}><ActivityIndicator color={colors.primary} /></View>}
-            </View>
-            {!!userId && <View style={styles.avatarEditBadge}>
-              <Ionicons name="camera-outline" size={13} color={colors.onPrimary} />
-            </View>}
-          </Pressable>
-
-          <Pressable style={styles.identityEdit} accessibilityRole="button"
-            accessibilityLabel="Edit personal information" onPress={() => router.push('/profile/edit')}>
-            <View style={styles.identityCopy}>
-              <Text style={styles.identityName}>
-                {firstName}
-              </Text>
-
-              <View style={styles.identityMetaRow}>
-                <View style={styles.statusDot} />
-                <Text style={styles.identityMeta}>
-                  {goalDirection}
-                </Text>
-                <Text style={styles.metaDivider}>
-                  •
-                </Text>
-                <Text style={styles.identityMeta}>
-                  {activityDisplay}
-                </Text>
-              </View>
-            </View>
-
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={colors.textSecondary}
-            />
-          </Pressable>
-        </View>
-        {photoMenuOpen && !!userId && (
-          <View style={styles.photoMenu}>
-            <Text style={styles.photoMenuTitle}>Profile photo</Text>
-            <Text style={styles.photoMenuDescription}>Visible only in your account.</Text>
-            <Pressable style={styles.photoMenuRow} disabled={photo.busy}
-              accessibilityRole="button" onPress={() => void photo.change()}>
-              <Ionicons name="image-outline" size={20} color={colors.text} />
-              <Text style={styles.photoMenuAction}>{photo.url ? 'Change photo' : 'Choose photo'}</Text>
-            </Pressable>
-            {(photo.url || photo.error) && (
-              <Pressable style={styles.photoMenuRow} disabled={photo.busy}
-                accessibilityRole="button" onPress={() => void photo.remove()}>
-                <Ionicons name="trash-outline" size={20} color={colors.danger} />
-                <Text style={[styles.photoMenuAction, { color: colors.danger }]}>Remove photo</Text>
-              </Pressable>
+          <View style={styles.avatar}>
+            {photo.url ? (
+              <Image source={{ uri: photo.url }} style={styles.avatarImage}
+                contentFit="cover" cachePolicy="none" accessibilityLabel="Profile photo" />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
             )}
-            {photo.error && <>
-              <Text accessibilityRole="alert" style={styles.photoMenuError}>{photo.error}</Text>
-              <Pressable accessibilityRole="button" disabled={photo.busy} style={styles.photoMenuRow} onPress={() => void photo.refresh()}>
-                <Ionicons name="refresh-outline" size={20} color={colors.text} />
-                <Text style={styles.photoMenuAction}>Refresh photo</Text>
-              </Pressable>
-            </>}
-            <Pressable accessibilityRole="button" style={styles.photoMenuRow} onPress={() => setPhotoMenuOpen(false)}>
-              <Text style={styles.photoMenuAction}>Done</Text>
-            </Pressable>
+            {!!userId && photo.checking && <View style={styles.avatarLoading}><ActivityIndicator color={colors.primary} /></View>}
           </View>
-        )}
 
-
+          <View style={styles.identityCopy}>
+            <Text style={styles.identityName}>{firstName}</Text>
+            <View style={styles.identityMetaRow}>
+              <Text style={styles.identityMeta}>{goalDirection}</Text>
+              <Text style={styles.metaDivider}>•</Text>
+              <Text style={styles.identityMeta}>{activityDisplay}</Text>
+            </View>
+          </View>
+        </View>
         <View style={styles.identityStats}>
           <View style={styles.identityStat}>
             <Text style={styles.identityStatValue}>
@@ -345,20 +291,16 @@ function ProfileOverview() {
           ))}
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Edit daily step goal"
-          onPress={() => router.push('/profile/goals')}
-          style={styles.stepGoalRow}
-        >
+        <View style={styles.stepGoalRow}>
           <Ionicons name="footsteps-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.stepGoalTitle}>Daily step goal</Text>
             <Text style={styles.stepGoalValue}>{goalLoading ? 'Loading…' : `${stepGoal.toLocaleString()} steps`}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-        </Pressable>
+        </View>
       </AppCard>
+
+      <PerformanceTargetsCard />
 
       <SectionNavigationCard label="Fitness Goals" icon="radio-button-on-outline"
         onPress={() => router.push('/profile/goals')} />
@@ -414,30 +356,27 @@ function createStyles(colors: ThemeColors) {
     },
 
     identityTop: {
-      flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.md,
+      gap: spacing.sm,
     },
 
-    identityEdit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    avatarImage: { width: '100%', height: '100%', borderRadius: 28 },
-    avatarLoading: { ...StyleSheet.absoluteFill, borderRadius: 28, backgroundColor: colors.surfaceSecondary, justifyContent: 'center', alignItems: 'center' },
-    photoMenu: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 },
-    photoMenuTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-    photoMenuDescription: { color: colors.textSecondary, fontSize: 13 },
-    photoMenuRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    photoMenuAction: { color: colors.text, fontSize: 16, fontWeight: '500' },
-    photoMenuError: { color: colors.danger, fontSize: 13 },
-    avatarWrap: {
-      width: 56,
-      height: 56,
-      position: 'relative',
+    identityCard: { position: 'relative' },
+    identityEdit: {
+      position: 'absolute',
+      top: 8,
+      right: 8,
+      zIndex: 1,
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
+    avatarImage: { width: '100%', height: '100%', borderRadius: 54 },
+    avatarLoading: { ...StyleSheet.absoluteFill, borderRadius: 54, backgroundColor: colors.surfaceSecondary, justifyContent: 'center', alignItems: 'center' },
     avatar: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: 108,
+      height: 108,
+      borderRadius: 54,
       overflow: 'hidden',
       borderWidth: 2,
       borderColor:
@@ -450,59 +389,39 @@ function createStyles(colors: ThemeColors) {
 
     avatarText: {
       color: colors.text,
-      fontSize: 24,
-      fontWeight: '800',
+      fontSize: 38,
+      fontWeight: '700',
       letterSpacing: -0.6,
     },
 
-    avatarEditBadge: {
-      position: 'absolute',
-      right: -1,
-      bottom: 2,
-      width: 25,
-      height: 25,
-      borderRadius: 13,
-      backgroundColor:
-        colors.primary,
-      borderWidth: 3,
-      borderColor:
-        colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
     identityCopy: {
-      flex: 1,
+      alignItems: 'center',
+      alignSelf: 'stretch',
       gap: 5,
     },
 
     identityName: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: '800',
+      fontWeight: '700',
       letterSpacing: -0.5,
+      textAlign: 'center',
     },
 
     identityMetaRow: {
       flexDirection: 'row',
       alignItems: 'center',
       flexWrap: 'wrap',
+      justifyContent: 'center',
       gap: 5,
-    },
-
-    statusDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      backgroundColor:
-        colors.primary,
     },
 
     identityMeta: {
       color:
         colors.textSecondary,
-      fontSize: 11,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '500',
+      textAlign: 'center',
     },
 
     metaDivider: {
@@ -514,7 +433,7 @@ function createStyles(colors: ThemeColors) {
     identityStats: {
       flexDirection: 'row',
       alignItems: 'stretch',
-      marginTop: spacing.sm,
+      marginTop: spacing.xs,
     },
 
     identityStat: {
@@ -535,9 +454,9 @@ function createStyles(colors: ThemeColors) {
     identityStatLabel: {
       color:
         colors.textSecondary,
-      fontSize: 8,
-      fontWeight: '700',
-      letterSpacing: 1,
+      fontSize: 11,
+      fontWeight: '600',
+      letterSpacing: 0.5,
     },
 
     statDivider: {

@@ -30,6 +30,7 @@ import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/R
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../../components/AppCard';
+import LogAccordion from '../../components/LogAccordion';
 import PlannerCard, { SectionNavigationCard } from '../../components/PlannerCard';
 import ExercisePersonalRecord from '../../components/ExercisePersonalRecord';
 import PreviousExercisePerformance from '../../components/PreviousExercisePerformance';
@@ -460,7 +461,6 @@ function WorkoutHistorySwipeCard({
 function TodaysWorkoutPlan({ userId, date }: { userId: string; date: string }) {
   const { colors } = useAppearance();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const router = useRouter();
   const { plans, loading, error } = usePlans(userId);
   const scheduled = useMemo(() => occurrencesForDays(
     plans.filter(plan => !mealKind(plan.kind)), date, 1
@@ -471,18 +471,10 @@ function TodaysWorkoutPlan({ userId, date }: { userId: string; date: string }) {
     'No workout scheduled';
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Today's plan, ${description}, open workout planner`}
-      onPress={() => router.push({ pathname: '/planner', params: { filter: 'workout', date } } as Href)}
-      style={styles.dailyPlan}
-    >
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={styles.dailyPlanTitle}>Today's plan</Text>
-        <Text style={styles.todayWorkoutDate}>{description}</Text>
-      </View>
-      <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-    </Pressable>
+    <View style={styles.dailyPlan}>
+      <Text style={styles.dailyPlanTitle}>Today's plan</Text>
+      <Text style={styles.todayWorkoutDate}>{description}</Text>
+    </View>
   );
 }
 
@@ -2648,160 +2640,150 @@ export default function WorkoutScreen() {
         onPress={() => router.push('/workout/templates' as Href)} />
 
       <AppCard tone="tonal">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showRecentWorkouts }}
-          onPress={() => {
+        <LogAccordion
+          title="Recently logged workouts"
+          subtitle={recentWorkoutsLoading ? 'Loading workouts...' : `${recentWorkouts.length} ${recentWorkouts.length === 1 ? 'workout' : 'workouts'}`}
+          expanded={showRecentWorkouts}
+          onToggle={() => {
             if (showRecentWorkouts) setOpenHistoryWorkoutId(null);
             setShowRecentWorkouts(previous => !previous);
           }}
-          style={styles.recentWorkoutsToggle}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.recentWorkoutsTitle}>Recently logged workouts</Text>
-            <Text style={styles.secondaryText}>
-              {recentWorkoutsLoading
-                ? 'Loading workouts...'
-                : `${recentWorkouts.length} ${recentWorkouts.length === 1 ? 'workout' : 'workouts'}`}
-            </Text>
-          </View>
-          <Ionicons name={showRecentWorkouts ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
-        </Pressable>
-        {showRecentWorkouts && (
-          <View style={styles.recentWorkoutsList}>
-            {recentWorkoutsLoading ? (
-              <View style={styles.historyLoading}>
-                <ActivityIndicator color={colors.primary} />
-              </View>
-            ) : recentWorkouts.length === 0 ? (
-              <AppCard>
-                <Text style={styles.emptyTitle}>
-                  No completed workouts
-                </Text>
-                <Text style={styles.secondaryText}>
-                  Finish a workout, run or cycling session and it will appear here.
-                </Text>
-              </AppCard>
-            ) : (
-              recentWorkouts.map((item) => {
-                if (item.kind === 'run') {
-                  const run = item.run;
-                  return (
-                    <AppCard key={`run-${run.id}`}>
-                      <View style={styles.runHistoryHeader}>
-                        <View style={styles.historyInfo}>
-                          <Text style={styles.historyName}>{activityName(item)}</Text>
-                          <Text style={styles.historyDate}>
-                            {formatRunDate(run.runDate)}
-                          </Text>
-                        </View>
-                        <Text style={styles.completedText}>{run.activityType === 'cycling' ? 'CYCLING' : 'RUN'}</Text>
-                      </View>
-
-                      <View style={styles.runHistoryStats}>
-                        <View style={styles.runHistoryStat}>
-                          <Text style={styles.runHistoryStatValue}>
-                            {formatRunDistance(run.distanceMeters)}
-                          </Text>
-                          <Text style={styles.runHistoryStatLabel}>Distance</Text>
-                        </View>
-                        <View style={styles.runHistoryStat}>
-                          <Text style={styles.runHistoryStatValue}>
-                            {formatRunDuration(run.durationSeconds)}
-                          </Text>
-                          <Text style={styles.runHistoryStatLabel}>Time</Text>
-                        </View>
-                        <View style={styles.runHistoryStat}>
-                          <Text style={styles.runHistoryStatValue}>
-                            {run.activityType === 'cycling'
-                              ? run.durationSeconds > 0 ? `${(run.distanceMeters / 1609.344 / (run.durationSeconds / 3600)).toFixed(1)} mph` : '—'
-                              : formatRunPace(run.averagePaceSecondsPerMile)}
-                          </Text>
-                          <Text style={styles.runHistoryStatLabel}>{run.activityType === 'cycling' ? 'Avg Speed' : 'Avg Pace'}</Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.runHistoryFooter}>
-                        <Text style={styles.runCaloriesText}>
-                          {run.activityType === 'cycling' ? 'Cycling session' : `${run.caloriesBurned} kcal est.`}
-                        </Text>
-                        <Pressable
-                          style={[
-                            styles.runDeleteButton,
-                            deletingRunId === run.id && styles.disabledButton,
-                          ]}
-                          disabled={deletingRunId === run.id}
-                          onPress={() => confirmDeleteRun(run.id)}
-                        >
-                          {deletingRunId === run.id ? (
-                            <ActivityIndicator size="small" color={colors.danger} />
-                          ) : (
-                            <Text style={styles.runDeleteButtonText}>DELETE</Text>
-                          )}
-                        </Pressable>
-                      </View>
-                    </AppCard>
-                  );
-                }
-
-                const workout = item.workout;
-                return (
-                  <WorkoutHistorySwipeCard
-                    key={`strength-${workout.id}`}
-                    workoutId={workout.id}
-                    deleting={deletingWorkoutId === workout.id}
-                    openWorkoutId={openHistoryWorkoutId}
-                    onOpen={setOpenHistoryWorkoutId}
-                    onView={() => openWorkoutDetails(workout.id)}
-                    onDelete={() =>
-                      confirmDeleteWorkout(workout.id, workout.name)
-                    }
-                  >
-                    <AppCard>
-                      <View style={styles.historyCardHeader}>
-                        <View style={styles.historyInfo}>
-                          <Text style={styles.historyName}>{workout.name}</Text>
-                          <Text style={styles.historyDate}>
-                            {formatWorkoutDate(workout.workoutDate)}
-                          </Text>
-                        </View>
-                        <Text style={styles.completedText}>WEIGHT LIFTING</Text>
-                      </View>
-
-                      <View style={styles.historyCompactFooter}>
-                        <Text style={styles.historyCompactStats}>
-                          {workout.exerciseCount}{' '}
-                          {workout.exerciseCount === 1 ? 'exercise' : 'exercises'}
-                          {'  •  '}
-                          {workout.setCount}{' '}
-                          {workout.setCount === 1 ? 'set' : 'sets'}
-                        </Text>
-                        <Pressable
-                          style={styles.historyCompactTemplateAction}
-                          disabled={
-                            savingTemplateWorkoutId === workout.id ||
-                            deletingWorkoutId === workout.id
-                          }
-                          onPress={() =>
-                            confirmSaveTemplate(workout.id, workout.name)
-                          }
-                        >
-                          {savingTemplateWorkoutId === workout.id ? (
-                            <ActivityIndicator size="small" color={colors.primary} />
-                          ) : (
-                            <Text style={styles.historyCompactTemplateText}>
-                              SAVE TEMPLATE
+          renderContent={() => (
+            <>
+              {recentWorkoutsLoading ? (
+                <View style={styles.historyLoading}>
+                  <ActivityIndicator color={colors.primary} />
+                </View>
+              ) : recentWorkouts.length === 0 ? (
+                <AppCard>
+                  <Text style={styles.emptyTitle}>
+                    No completed workouts
+                  </Text>
+                  <Text style={styles.secondaryText}>
+                    Finish a workout, run or cycling session and it will appear here.
+                  </Text>
+                </AppCard>
+              ) : (
+                recentWorkouts.map((item) => {
+                  if (item.kind === 'run') {
+                    const run = item.run;
+                    return (
+                      <AppCard key={`run-${run.id}`}>
+                        <View style={styles.runHistoryHeader}>
+                          <View style={styles.historyInfo}>
+                            <Text style={styles.historyName}>{activityName(item)}</Text>
+                            <Text style={styles.historyDate}>
+                              {formatRunDate(run.runDate)}
                             </Text>
-                          )}
-                        </Pressable>
-                      </View>
-                    </AppCard>
-                  </WorkoutHistorySwipeCard>
-                );
-              })
-            )}
-          </View>
-        )}
+                          </View>
+                          <Text style={styles.completedText}>{run.activityType === 'cycling' ? 'CYCLING' : 'RUN'}</Text>
+                        </View>
+
+                        <View style={styles.runHistoryStats}>
+                          <View style={styles.runHistoryStat}>
+                            <Text style={styles.runHistoryStatValue}>
+                              {formatRunDistance(run.distanceMeters)}
+                            </Text>
+                            <Text style={styles.runHistoryStatLabel}>Distance</Text>
+                          </View>
+                          <View style={styles.runHistoryStat}>
+                            <Text style={styles.runHistoryStatValue}>
+                              {formatRunDuration(run.durationSeconds)}
+                            </Text>
+                            <Text style={styles.runHistoryStatLabel}>Time</Text>
+                          </View>
+                          <View style={styles.runHistoryStat}>
+                            <Text style={styles.runHistoryStatValue}>
+                              {run.activityType === 'cycling'
+                                ? run.durationSeconds > 0 ? `${(run.distanceMeters / 1609.344 / (run.durationSeconds / 3600)).toFixed(1)} mph` : '—'
+                                : formatRunPace(run.averagePaceSecondsPerMile)}
+                            </Text>
+                            <Text style={styles.runHistoryStatLabel}>{run.activityType === 'cycling' ? 'Avg Speed' : 'Avg Pace'}</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.runHistoryFooter}>
+                          <Text style={styles.runCaloriesText}>
+                            {run.activityType === 'cycling' ? 'Cycling session' : `${run.caloriesBurned} kcal est.`}
+                          </Text>
+                          <Pressable
+                            style={[
+                              styles.runDeleteButton,
+                              deletingRunId === run.id && styles.disabledButton,
+                            ]}
+                            disabled={deletingRunId === run.id}
+                            onPress={() => confirmDeleteRun(run.id)}
+                          >
+                            {deletingRunId === run.id ? (
+                              <ActivityIndicator size="small" color={colors.danger} />
+                            ) : (
+                              <Text style={styles.runDeleteButtonText}>DELETE</Text>
+                            )}
+                          </Pressable>
+                        </View>
+                      </AppCard>
+                    );
+                  }
+
+                  const workout = item.workout;
+                  return (
+                    <WorkoutHistorySwipeCard
+                      key={`strength-${workout.id}`}
+                      workoutId={workout.id}
+                      deleting={deletingWorkoutId === workout.id}
+                      openWorkoutId={openHistoryWorkoutId}
+                      onOpen={setOpenHistoryWorkoutId}
+                      onView={() => openWorkoutDetails(workout.id)}
+                      onDelete={() =>
+                        confirmDeleteWorkout(workout.id, workout.name)
+                      }
+                    >
+                      <AppCard>
+                        <View style={styles.historyCardHeader}>
+                          <View style={styles.historyInfo}>
+                            <Text style={styles.historyName}>{workout.name}</Text>
+                            <Text style={styles.historyDate}>
+                              {formatWorkoutDate(workout.workoutDate)}
+                            </Text>
+                          </View>
+                          <Text style={styles.completedText}>WEIGHT LIFTING</Text>
+                        </View>
+
+                        <View style={styles.historyCompactFooter}>
+                          <Text style={styles.historyCompactStats}>
+                            {workout.exerciseCount}{' '}
+                            {workout.exerciseCount === 1 ? 'exercise' : 'exercises'}
+                            {'  •  '}
+                            {workout.setCount}{' '}
+                            {workout.setCount === 1 ? 'set' : 'sets'}
+                          </Text>
+                          <Pressable
+                            style={styles.historyCompactTemplateAction}
+                            disabled={
+                              savingTemplateWorkoutId === workout.id ||
+                              deletingWorkoutId === workout.id
+                            }
+                            onPress={() =>
+                              confirmSaveTemplate(workout.id, workout.name)
+                            }
+                          >
+                            {savingTemplateWorkoutId === workout.id ? (
+                              <ActivityIndicator size="small" color={colors.primary} />
+                            ) : (
+                              <Text style={styles.historyCompactTemplateText}>
+                                SAVE TEMPLATE
+                              </Text>
+                            )}
+                          </Pressable>
+                        </View>
+                      </AppCard>
+                    </WorkoutHistorySwipeCard>
+                  );
+                })
+              )}
+            </>
+          )}
+        />
       </AppCard>
 
       </ScrollView>
@@ -2830,9 +2812,6 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.md,
     },
 
-    recentWorkoutsToggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-    recentWorkoutsTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-    recentWorkoutsList: { gap: spacing.md, paddingTop: spacing.sm },
     consistencyStrip: {
       paddingHorizontal: 4,
       marginBottom: 2,
@@ -3906,7 +3885,7 @@ function createStyles(colors: ThemeColors) {
     dailyActivityName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
     dailyActivityCount: { color: colors.textSecondary, fontSize: 12 },
     dailyActivityTrack: { height: 6, borderRadius: 3, backgroundColor: colors.background, overflow: 'hidden' },
-    dailyPlan: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12, minHeight: 44 },
+    dailyPlan: { gap: 3, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },
     dailyPlanTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
     activeWorkoutSummary: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 8 },
     todayWorkoutTitle: { color: colors.text, fontSize: fontSize.subtitle, fontWeight: '700' },

@@ -1748,8 +1748,6 @@ export function ProgressScreen() {
 
     <View style={styles.content}>
 
-      <AchievementCard />
-
       <AppCard>
 
         <Text
@@ -2204,7 +2202,291 @@ export function ProgressScreen() {
 
       </AppCard>
 
+      <AppCard>
 
+        <Text
+
+          style={styles.cardTitle}
+
+        >
+
+          Workout Progress
+
+        </Text>
+
+
+
+        {historyLoading ? (
+
+          <ActivityIndicator
+
+            color={
+
+              colors.primary
+
+            }
+
+          />
+
+        ) : (
+
+          <>
+
+            <View
+
+              style={
+
+                styles.workoutStatsGrid
+
+              }
+
+            >
+
+              <View
+
+                style={
+
+                  styles.workoutStat
+
+                }
+
+              >
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatValue
+
+                  }
+
+                >
+
+                  {
+
+                    totalWorkouts
+
+                  }
+
+                </Text>
+
+
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatLabel
+
+                  }
+
+                >
+
+                  Workouts Completed
+
+                </Text>
+
+              </View>
+
+
+
+              <View
+
+                style={
+
+                  styles.workoutStat
+
+                }
+
+              >
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatValue
+
+                  }
+
+                >
+
+                  {
+
+                    workoutsThisWeek
+
+                  }
+
+                </Text>
+
+
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatLabel
+
+                  }
+
+                >
+
+                  This Week
+
+                </Text>
+
+              </View>
+
+
+
+              <View
+
+                style={
+
+                  styles.workoutStat
+
+                }
+
+              >
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatValue
+
+                  }
+
+                >
+
+                  {
+
+                    totalExercises
+
+                  }
+
+                </Text>
+
+
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatLabel
+
+                  }
+
+                >
+
+                  Strength Exercises
+
+                </Text>
+
+              </View>
+
+
+
+              <View
+
+                style={
+
+                  styles.workoutStat
+
+                }
+
+              >
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatValue
+
+                  }
+
+                >
+
+                  {
+
+                    totalSets
+
+                  }
+
+                </Text>
+
+
+
+                <Text
+
+                  style={
+
+                    styles.workoutStatLabel
+
+                  }
+
+                >
+
+                  Strength Sets
+
+                </Text>
+
+              </View>
+
+            </View>
+
+
+
+            <View
+
+              style={
+
+                styles.workoutChartSection
+
+              }
+
+            >
+
+              <WorkoutActivityChart
+
+                workouts={
+
+                  chartWorkouts
+
+                }
+
+              />
+
+            </View>
+
+          </>
+
+        )}
+
+      </AppCard>
+
+      <AppCard>
+
+        <Text
+
+          style={styles.cardTitle}
+
+        >
+
+          Weight Trend
+
+        </Text>
+
+
+
+        <WeightTrendChart
+
+          entries={weightEntries}
+
+        />
+
+      </AppCard>
+
+      <AchievementCard />
 
       <AppCard>
 
@@ -2691,296 +2973,6 @@ export function ProgressScreen() {
         )}
 
       </AppCard>
-
-
-
-      <AppCard>
-
-        <Text
-
-          style={styles.cardTitle}
-
-        >
-
-          Weight Trend
-
-        </Text>
-
-
-
-        <WeightTrendChart
-
-          entries={weightEntries}
-
-        />
-
-      </AppCard>
-
-
-
-      <AppCard>
-
-        <Text
-
-          style={styles.cardTitle}
-
-        >
-
-          Workout Progress
-
-        </Text>
-
-
-
-        {historyLoading ? (
-
-          <ActivityIndicator
-
-            color={
-
-              colors.primary
-
-            }
-
-          />
-
-        ) : (
-
-          <>
-
-            <View
-
-              style={
-
-                styles.workoutStatsGrid
-
-              }
-
-            >
-
-              <View
-
-                style={
-
-                  styles.workoutStat
-
-                }
-
-              >
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatValue
-
-                  }
-
-                >
-
-                  {
-
-                    totalWorkouts
-
-                  }
-
-                </Text>
-
-
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatLabel
-
-                  }
-
-                >
-
-                  Workouts Completed
-
-                </Text>
-
-              </View>
-
-
-
-              <View
-
-                style={
-
-                  styles.workoutStat
-
-                }
-
-              >
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatValue
-
-                  }
-
-                >
-
-                  {
-
-                    workoutsThisWeek
-
-                  }
-
-                </Text>
-
-
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatLabel
-
-                  }
-
-                >
-
-                  This Week
-
-                </Text>
-
-              </View>
-
-
-
-              <View
-
-                style={
-
-                  styles.workoutStat
-
-                }
-
-              >
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatValue
-
-                  }
-
-                >
-
-                  {
-
-                    totalExercises
-
-                  }
-
-                </Text>
-
-
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatLabel
-
-                  }
-
-                >
-
-                  Strength Exercises
-
-                </Text>
-
-              </View>
-
-
-
-              <View
-
-                style={
-
-                  styles.workoutStat
-
-                }
-
-              >
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatValue
-
-                  }
-
-                >
-
-                  {
-
-                    totalSets
-
-                  }
-
-                </Text>
-
-
-
-                <Text
-
-                  style={
-
-                    styles.workoutStatLabel
-
-                  }
-
-                >
-
-                  Strength Sets
-
-                </Text>
-
-              </View>
-
-            </View>
-
-
-
-            <View
-
-              style={
-
-                styles.workoutChartSection
-
-              }
-
-            >
-
-              <WorkoutActivityChart
-
-                workouts={
-
-                  chartWorkouts
-
-                }
-
-              />
-
-            </View>
-
-          </>
-
-        )}
-
-      </AppCard>
-
-
 
       <AppCard tone="tonal">
         <Pressable

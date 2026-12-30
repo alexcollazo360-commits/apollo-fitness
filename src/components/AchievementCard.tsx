@@ -9,22 +9,25 @@ import { useAppearance } from '../context/AppearanceContext';
 import { useProfile } from '../context/ProfileContext';
 import { calculateAchievements, localAchievementDate } from '../lib/achievements';
 import { loadAchievementHistory } from '../lib/achievementHistory';
+import { loadPerformanceTargets } from '../lib/performanceTargetStore';
+import { isWeekly, localTargetWeek, targetDisplay, targetProgress, targetTitle } from '../lib/performanceTargets';
 
 type Props = { compact?: boolean; onOpen?: () => void };
 type Result = ReturnType<typeof calculateAchievements>;
 
 export default function AchievementCard(props: Props) {
-  const { session } = useProfile();
+  const { session, ageBand } = useProfile();
   const userId = session?.user.id;
   if (!userId) return null;
-  return <AccountAchievements key={userId} userId={userId} {...props} />;
+  return <AccountAchievements key={`${userId}:${ageBand}`} userId={userId} includePerformance={ageBand === 'adult'} {...props} />;
 }
 
-function AccountAchievements({ userId, compact = false, onOpen }: Props & { userId: string }) {
+function AccountAchievements({ userId, includePerformance, compact = false, onOpen }: Props & { userId: string; includePerformance: boolean }) {
   const { colors } = useAppearance();
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [targetError, setTargetError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [seen, setSeen] = useState<string[] | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -40,10 +43,26 @@ function AccountAchievements({ userId, compact = false, onOpen }: Props & { user
       setLoading(true);
       setError(false);
       try {
-        const history = await loadAchievementHistory(userId);
+        const week = localTargetWeek();
+        const [history, performance] = await Promise.all([
+          loadAchievementHistory(userId),
+          includePerformance ? loadPerformanceTargets(userId, week).catch(() => null) : Promise.resolve([]),
+        ]);
         if (!active || request !== sequence) return;
         currentDate = localAchievementDate();
-        setResult(calculateAchievements(history.foodDates, history.activities, currentDate));
+        const next = calculateAchievements(history.foodDates, history.activities, currentDate);
+        setTargetError(performance === null);
+        for (const target of performance ?? []) {
+          const display = targetDisplay(target, target.target_value);
+          next.badges.push({
+            id: 'performance:' + target.id + ':' + target.updated_at + (isWeekly(target.kind) ? ':' + week : ''),
+            title: targetTitle(target) + ' target',
+            description: 'Reach ' + display.value + (display.unit ? ' ' + display.unit : '') + (isWeekly(target.kind) ? ' this week' : ''),
+            value: targetProgress(target).reached ? 1 : 0,
+            target: 1,
+          });
+        }
+        setResult(next);
       } catch {
         if (active && request === sequence) {
           setError(true);
@@ -69,7 +88,7 @@ function AccountAchievements({ userId, compact = false, onOpen }: Props & { user
       clearInterval(timer);
       listener.remove();
     };
-  }, [userId, refreshKey]));
+  }, [userId, refreshKey, includePerformance]));
 
   useEffect(() => {
     if (compact) return;
@@ -176,7 +195,8 @@ function AccountAchievements({ userId, compact = false, onOpen }: Props & { user
                 <Text style={[styles.link, { color: colors.primary }]}>{showAll ? 'Show fewer achievements' : 'Show all achievements'}</Text>
                 <Ionicons name={showAll ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
               </Pressable>
-              <Text style={[styles.muted, { color: colors.textSecondary }]}>Achievements reflect your saved history. Editing or deleting logs may change them.</Text>
+              {targetError && <Text style={[styles.muted, { color: colors.textSecondary }]}>Performance target achievements are temporarily unavailable.</Text>}
+              <Text style={[styles.muted, { color: colors.textSecondary }]}>Achievements reflect your saved history and active targets. Editing or deleting logs or targets may change them. Weekly targets reset each Monday.</Text>
             </>
           )}
         </>

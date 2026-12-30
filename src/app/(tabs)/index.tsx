@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PhotoHero from '../../components/PhotoHero';
 import { spacing, type ThemeColors } from '../../constants/theme';
 import { useAppearance } from '../../context/AppearanceContext';
-import { useFood, type MealType } from '../../context/FoodContext';
+import { useFood } from '../../context/FoodContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useProgress } from '../../context/ProgressContext';
 import { useWorkout } from '../../context/WorkoutContext';
@@ -25,7 +25,6 @@ import { activityName, activitySummary, useCompletedActivities } from '../../hoo
 import { usePlans } from '../../hooks/usePlans';
 import { formatPlanTime, localPlanDate, mealKind, occurrencesForDays, planKindLabel } from '../../lib/planner';
 
-const MEALS: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 type Styles = ReturnType<typeof createStyles>;
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -69,36 +68,42 @@ function Schedule({ userId, today, styles, colors }: {
 
   return (
     <View style={styles.card}>
-      <SectionHeader title="Today's plan" destination="Planner" onOpen={() => router.push('/planner')} styles={styles} colors={colors} />
+      <SectionHeader title="Today's Plan" destination="Planner" onOpen={() => router.push('/planner')} styles={styles} colors={colors} />
       {loading ? (
         <ActivityIndicator accessibilityLabel="Loading today's plan" color={colors.primary} />
       ) : error ? (
         <Text style={styles.secondary}>Couldn't load your schedule.</Text>
-      ) : occurrences.length === 0 ? (
-        <Text style={styles.secondary}>Nothing scheduled today.</Text>
       ) : (
-        <>
-          {occurrences.slice(0, 4).map(({ key, plan }, index) => {
-            const icon: IconName = mealKind(plan.kind) ? 'restaurant-outline'
-              : plan.kind === 'run' ? 'walk-outline'
-                : plan.kind === 'cycling' ? 'bicycle-outline' : 'barbell-outline';
+        <View style={styles.innerPanel}>
+          {[false, true].map(isMeal => {
+            const items = occurrences.filter(({ plan }) => mealKind(plan.kind) === isMeal);
             return (
-              <View key={key} style={[styles.listRow, index > 0 && styles.rowDivider]}>
-                <View style={styles.iconTile}>
-                  <Ionicons name={icon} size={19} color={colors.primary} />
+              <View key={String(isMeal)} style={[styles.scheduleGroup, isMeal && styles.scheduleDivider]}>
+                <View style={styles.listRow}>
+                  <Ionicons name={isMeal ? 'restaurant-outline' : 'barbell-outline'} size={20} color={colors.primary} />
+                  <Text style={[styles.rowTitle, styles.rowCopy]}>{isMeal ? 'Meals' : 'Workouts'}</Text>
+                  {items.length > 0 && <Text style={styles.secondary}>{items.length} scheduled</Text>}
                 </View>
-                <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle} numberOfLines={2}>{plan.title}</Text>
-                  <Text style={styles.secondary}>{planKindLabel(plan.kind)}</Text>
-                </View>
-                <Text style={styles.listTime}>{formatPlanTime(plan.localTime)}</Text>
+                {items.length === 0 ? (
+                  <Text style={styles.scheduleEmpty}>Nothing scheduled</Text>
+                ) : (
+                  <>
+                    {items.slice(0, 2).map(({ key, plan }) => (
+                      <View key={key} style={styles.scheduleItem}>
+                        <View style={styles.rowCopy}>
+                          <Text style={styles.rowTitle} numberOfLines={2}>{plan.title}</Text>
+                          <Text style={styles.secondary}>{planKindLabel(plan.kind)}</Text>
+                        </View>
+                        <Text style={styles.listTime}>{formatPlanTime(plan.localTime)}</Text>
+                      </View>
+                    ))}
+                    {items.length > 2 && <Text style={styles.scheduleEmpty}>{items.length - 2} more scheduled</Text>}
+                  </>
+                )}
               </View>
             );
           })}
-          {occurrences.length > 4 && (
-            <Text style={styles.secondary}>{occurrences.length - 4} more scheduled today</Text>
-          )}
-        </>
+        </View>
       )}
     </View>
   );
@@ -110,7 +115,7 @@ export default function TodayScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { profile, ageBand, session, loading: profileLoading } = useProfile();
   const { foodEntries, loading: foodLoading, refreshFoodEntries } = useFood();
-  const { currentWeight, loading: progressLoading } = useProgress();
+  const { currentWeight, weightEntries, loading: progressLoading } = useProgress();
   const { activeWorkout } = useWorkout();
   const { activities, historyLoading } = useCompletedActivities();
   const { steps, history: stepHistory, goal: stepGoal, status: stepsStatus, error: stepsError, connect, refresh, loading: stepsLoading } = useDailySteps();
@@ -168,12 +173,34 @@ export default function TodayScreen() {
     fat: sum.fat + entry.fat,
   }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [foodEntries]);
 
-  const meals = useMemo(() => MEALS.map((meal) => ({
-    meal,
-    count: foodEntries.filter((entry) => entry.meal === meal).length,
-  })), [foodEntries]);
-
   const completedToday = activities.filter((activity) => activity.date === today);
+  const durations = completedToday.map(activity => {
+    const seconds = activity.kind === 'strength'
+      ? (Date.parse(activity.workout.completedAt) - Date.parse(activity.workout.startedAt)) / 1000
+      : activity.run.durationSeconds;
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+  });
+  const recordedSeconds = durations.reduce<number>((sum, seconds) => sum + (seconds ?? 0), 0);
+  const trainingTime = durations.some(seconds => seconds === null) ? 'Time unavailable'
+    : recordedSeconds > 0 && recordedSeconds < 60 ? '<1 min training'
+      : `${Math.round(recordedSeconds / 60).toLocaleString()} min training`;
+  const calorieTarget = profile?.dailyCalorieTarget ?? 0;
+  const calorieFraction = calorieTarget > 0 ? Math.min(1, Math.max(0, totals.calories / calorieTarget)) : 0;
+  const stepFraction = steps === null ? 0 : Math.max(0, Math.min(1, steps / Math.max(1, stepGoal)));
+  const trend = useMemo(() => {
+    const seen = new Set<string>();
+    const entries = weightEntries.filter(entry => {
+      if (!Number.isFinite(entry.weight) || entry.weight <= 0 || seen.has(entry.loggedDate)) return false;
+      seen.add(entry.loggedDate);
+      return true;
+    }).slice(0, 7).reverse();
+    if (entries.length < 2) return null;
+    const values = entries.map(entry => entry.weight);
+    const min = Math.min(...values), max = Math.max(...values);
+    const range = Math.max(1, max - min);
+    const points = values.map((value, index) => `${4 + index * 100 / (values.length - 1)},${32 - (value - min) * 26 / range}`).join(' ');
+    return { points, count: entries.length };
+  }, [weightEntries]);
   const inProgress = activeWorkout && !activeWorkout.completedAt ? activeWorkout : null;
 
   function openProgress() {
@@ -193,6 +220,10 @@ export default function TodayScreen() {
         </Text>
       </PhotoHero>
 
+      {!!userId && ageBand === 'adult' && (
+        <Schedule key={userId} userId={userId} today={today} styles={styles} colors={colors} />
+      )}
+
       {ageBand === 'adult' && (
         <View style={[styles.card, styles.nutritionCard]}>
           <SectionHeader title="Nutrition" destination="Food" onOpen={() => router.navigate('/(tabs)/food')} styles={styles} colors={colors} />
@@ -201,99 +232,89 @@ export default function TodayScreen() {
           ) : (
             <>
               <View style={styles.nutritionTop}>
-                <View style={styles.rowCopy}>
-                  <Text style={styles.metricValue}>{formatNumber(Math.round(totals.calories))}</Text>
-                  <Text style={styles.secondary}>kcal logged today</Text>
-                  <Text style={styles.secondary}>{foodEntries.length} {foodEntries.length === 1 ? 'item' : 'items'} logged</Text>
+                <View style={styles.ring}
+                  accessible accessibilityLabel={`${formatNumber(Math.round(totals.calories))} kcal logged${calorieTarget > 0 ? ` of ${formatNumber(calorieTarget)}` : ''}`}>
+                  <Svg width="100%" height="100%" viewBox="0 0 112 112">
+                    <Circle cx={56} cy={56} r={49} stroke={colors.background} strokeWidth={8} fill="none" />
+                    {calorieFraction > 0 && (
+                      <Circle cx={56} cy={56} r={49} stroke={colors.accent} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={2 * Math.PI * 49} strokeDashoffset={2 * Math.PI * 49 * (1 - calorieFraction)} rotation={-90} origin="56,56" />
+                    )}
+                  </Svg>
+                  <View style={styles.ringLabel}>
+                    <Text style={styles.ringValue} adjustsFontSizeToFit numberOfLines={1}>{formatNumber(Math.round(totals.calories))}</Text>
+                    <Text style={styles.ringCaption}>{calorieTarget > 0 ? `of ${formatNumber(calorieTarget)}` : 'logged'}</Text>
+                    <Text style={styles.ringCaption}>kcal</Text>
+                  </View>
                 </View>
-                {profile?.dailyCalorieTarget && profile.dailyCalorieTarget > 0 ? (
-                  <View style={styles.ring} accessible accessibilityLabel={`${Math.round(totals.calories / profile.dailyCalorieTarget * 100)} percent of daily target logged`}>
-                    <Svg width={88} height={88} viewBox="0 0 88 88">
-                      <Circle cx={44} cy={44} r={36} stroke={colors.border} strokeWidth={7} fill="none" />
-                      <Circle cx={44} cy={44} r={36} stroke={colors.accent} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={2 * Math.PI * 36} strokeDashoffset={2 * Math.PI * 36 * (1 - Math.min(1, Math.max(0, totals.calories / profile.dailyCalorieTarget)))} rotation={-90} origin="44,44" />
-                    </Svg>
-                    <View style={styles.ringLabel}><Text style={styles.ringValue}>{Math.round(totals.calories / profile.dailyCalorieTarget * 100)}%</Text></View>
-                  </View>
-                ) : null}
-              </View>
-
-              <View style={styles.macros}>
-                {([
-                  ['Protein', totals.protein],
-                  ['Carbs', totals.carbs],
-                  ['Fat', totals.fat],
-                ] as const).map(([label, value]) => (
-                  <View key={label} style={styles.macro}>
-                    <Text style={styles.macroLabel}>{label}</Text>
-                    <Text style={styles.macroValue}>{formatNumber(value)} g</Text>
-                  </View>
-                ))}
-              </View>
-
-              <View style={styles.meals}>
-                {meals.map(({ meal, count }) => (
-                  <View
-                    key={meal}
-                    accessible
-                    accessibilityLabel={`${meal}, ${count ? `${count} items logged` : 'nothing logged'}`}
-                    style={styles.meal}
-                  >
-                    <View style={[styles.mealIndicator, count > 0 && styles.mealIndicatorLogged]}>
-                      <Ionicons
-                        name={count > 0 ? 'checkmark' : 'ellipse-outline'}
-                        size={14}
-                        color={count > 0 ? colors.accent : colors.textSecondary}
-                      />
+                <View style={styles.macros}>
+                  {([
+                    ['Protein', totals.protein, profile?.proteinTarget],
+                    ['Carbs', totals.carbs, profile?.carbTarget],
+                    ['Fat', totals.fat, profile?.fatTarget],
+                  ] as const).map(([label, value, target]) => (
+                    <View key={label} style={styles.macro}>
+                      <View style={styles.macroHeader}>
+                        <Text style={styles.macroLabel}>{label}</Text>
+                        <Text style={styles.macroValue}>{formatNumber(value)}{target && target > 0 ? ` / ${formatNumber(target)}` : ''} g</Text>
+                      </View>
+                      {target && target > 0 ? (
+                        <View style={styles.stepsTrack}><View style={[styles.stepsFill, { width: `${Math.max(0, Math.min(100, value / target * 100))}%` }]} /></View>
+                      ) : null}
                     </View>
-                    <Text style={styles.mealLabel}>{meal}</Text>
-                  </View>
-                ))}
+                  ))}
+                </View>
+              </View>
+              <View style={[styles.listRow, styles.nutritionFooter]}>
+                <Ionicons name="restaurant-outline" size={17} color={colors.textSecondary} />
+                <Text style={[styles.secondary, styles.rowCopy]}>{foodEntries.length} {foodEntries.length === 1 ? 'item' : 'items'} logged</Text>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/food/add')} style={styles.inlineButton}>
+                  <Text style={styles.linkText}>Log food</Text>
+                </Pressable>
               </View>
             </>
           )}
         </View>
       )}
 
-      <View style={styles.card}>
-        <SectionHeader title="Activity" destination="Workouts" onOpen={() => router.navigate('/(tabs)/workout')} styles={styles} colors={colors} />
+      <View style={styles.activitySection}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Activity</Text>
         <View style={styles.activityGrid}>
           <View style={styles.activityTile}>
             <Ionicons name="footsteps-outline" size={20} color={colors.primary} />
-            <Text style={styles.tileValue}>
-              {stepsStatus === 'connected' && steps !== null ? formatNumber(steps) : '—'}
-            </Text>
-            <Text style={styles.secondary}>Steps today</Text>
-          </View>
-          <View style={styles.activityTile}>
-            <Ionicons name="barbell-outline" size={20} color={colors.primary} />
-            <Text style={styles.tileValue}>{historyLoading ? '—' : completedToday.length}</Text>
-            <Text style={styles.secondary}>Completed today</Text>
-          </View>
-        </View>
-        {stepsStatus === 'connected' ? (
-          <View style={styles.stepStatus}>
-            <Text style={[styles.secondary, styles.rowCopy]}>
-              {stepsLoading ? 'Syncing step data…' : steps === null ? 'Step data unavailable' : 'Device health connected'}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Refresh steps" disabled={stepsLoading} onPress={() => void refresh()} style={styles.inlineButton}>
-              <Ionicons name="refresh-outline" color={colors.primary} size={18} />
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.stepStatus}>
-            <Text style={[styles.secondary, styles.rowCopy]}>
-              {stepsStatus === 'unsupported' ? 'Steps unavailable on this device'
-                : stepsStatus === 'error' ? stepsError ?? 'Unable to read step data'
-                  : 'Device health not connected'}
-            </Text>
-            {stepsStatus !== 'unsupported' && (
-              <Pressable accessibilityRole="button" onPress={() => void connect()} disabled={stepsLoading} style={styles.inlineButton}>
-                {stepsLoading ? <ActivityIndicator color={colors.primary} size="small" />
-                  : <Text style={styles.linkText}>{stepsStatus === 'error' ? 'Retry' : 'Connect'}</Text>}
-              </Pressable>
+            <Text style={styles.tileValue}>{stepsStatus === 'connected' && steps !== null ? formatNumber(steps) : '—'}</Text>
+            <Text style={styles.rowTitle}>Daily steps</Text>
+            {stepsStatus === 'connected' ? (
+              <>
+                <View style={styles.stepsTrack}><View style={[styles.stepsFill, { width: `${stepFraction * 100}%` }]} /></View>
+                <Text style={styles.secondary}>{steps === null ? 'Data unavailable' : `of ${stepGoal.toLocaleString()} steps`}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Refresh steps" disabled={stepsLoading} onPress={() => void refresh()} style={styles.inlineButton}>
+                  <Text style={styles.linkText}>{stepsLoading ? 'Syncing…' : 'Refresh'}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={styles.secondary}>{stepsStatus === 'unsupported' ? 'Not available on this device'
+                  : stepsStatus === 'error' ? 'Unable to read steps' : 'Health not connected'}</Text>
+                {stepsStatus !== 'unsupported' && (
+                  <Pressable accessibilityRole="button" onPress={() => void connect()} disabled={stepsLoading} style={styles.inlineButton}>
+                    {stepsLoading ? <ActivityIndicator color={colors.primary} size="small" /> : <Text style={styles.linkText}>{stepsStatus === 'error' ? 'Retry' : 'Connect'}</Text>}
+                  </Pressable>
+                )}
+              </>
             )}
           </View>
-        )}
+          <Pressable accessibilityRole="button" accessibilityLabel="Open Workouts" onPress={() => router.navigate('/(tabs)/workout')} style={styles.activityTile}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="barbell-outline" size={20} color={colors.primary} />
+              <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+            </View>
+            <Text style={styles.tileValue}>{historyLoading ? '—' : completedToday.length}</Text>
+            <Text style={styles.rowTitle}>Workouts today</Text>
+            <View style={styles.tileDivider} />
+            <Text style={styles.secondary}>{historyLoading ? 'Loading…' : trainingTime}</Text>
+          </Pressable>
+        </View>
+        {stepsStatus === 'error' && !!stepsError && <Text style={styles.secondary}>{stepsError}</Text>}
 
         {stepsStatus === 'connected' && (
           <View style={styles.stepHistoryPanel}>
@@ -329,59 +350,70 @@ export default function TodayScreen() {
           </View>
         )}
 
-        {inProgress && (
-          <View style={[styles.listRow, styles.rowDivider]}>
-            <View style={styles.iconTile}>
-              <Ionicons name="time-outline" size={20} color={colors.primary} />
-            </View>
-            <View style={styles.rowCopy}>
-              <Text style={styles.rowTitle} numberOfLines={2}>{inProgress.name}</Text>
-              <Text style={styles.secondary}>
-                In progress · {inProgress.exercises.length} {inProgress.exercises.length === 1 ? 'exercise' : 'exercises'}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {historyLoading ? (
-          <ActivityIndicator accessibilityLabel="Loading completed activities" color={colors.primary} />
-        ) : completedToday.length === 0 ? (
-          <Text style={styles.secondary}>No completed workouts today.</Text>
-        ) : (
-          <>
-            {completedToday.slice(0, 3).map((activity) => (
-              <View
-                key={activity.kind === 'run' ? `run-${activity.run.id}` : `strength-${activity.workout.id}`}
-                style={[styles.listRow, styles.rowDivider]}
-              >
-                <View style={styles.iconTile}><Ionicons name="checkmark" size={20} color={colors.primary} /></View>
+        {(inProgress || historyLoading || completedToday.length > 0) && (
+          <View style={styles.card}>
+            {inProgress && (
+              <View style={styles.listRow}>
+                <View style={styles.iconTile}>
+                  <Ionicons name="time-outline" size={20} color={colors.primary} />
+                </View>
                 <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle} numberOfLines={2}>{activityName(activity)}</Text>
-                  <Text style={styles.secondary}>{activitySummary(activity)}</Text>
+                  <Text style={styles.rowTitle} numberOfLines={2}>{inProgress.name}</Text>
+                  <Text style={styles.secondary}>
+                    In progress · {inProgress.exercises.length} {inProgress.exercises.length === 1 ? 'exercise' : 'exercises'}
+                  </Text>
                 </View>
               </View>
-            ))}
-            {completedToday.length > 3 && <Text style={styles.secondary}>{completedToday.length - 3} more completed today</Text>}
-          </>
+            )}
+
+            {historyLoading ? (
+              <ActivityIndicator accessibilityLabel="Loading completed activities" color={colors.primary} />
+            ) : completedToday.length > 0 ? (
+              <>
+                {completedToday.slice(0, 3).map((activity, index) => (
+                  <View
+                    key={activity.kind === 'run' ? `run-${activity.run.id}` : `strength-${activity.workout.id}`}
+                    style={[styles.listRow, (inProgress || index > 0) && styles.rowDivider]}
+                  >
+                    <View style={styles.iconTile}><Ionicons name="checkmark" size={20} color={colors.primary} /></View>
+                    <View style={styles.rowCopy}>
+                      <Text style={styles.rowTitle} numberOfLines={2}>{activityName(activity)}</Text>
+                      <Text style={styles.secondary}>{activitySummary(activity)}</Text>
+                    </View>
+                  </View>
+                ))}
+                {completedToday.length > 3 && <Text style={styles.secondary}>{completedToday.length - 3} more completed today</Text>}
+              </>
+            ) : null}
+          </View>
         )}
       </View>
 
-      {!!userId && ageBand === 'adult' && (
-        <Schedule key={userId} userId={userId} today={today} styles={styles} colors={colors} />
-      )}
-
       {ageBand === 'adult' && (
         <View style={styles.card}>
-          <SectionHeader title="Latest weight" destination="Progress" onOpen={openProgress} styles={styles} colors={colors} />
+          <SectionHeader title="Progress" destination="Details" onOpen={openProgress} styles={styles} colors={colors} />
           {profileLoading || progressLoading ? (
             <ActivityIndicator accessibilityLabel="Loading latest weight" color={colors.primary} />
           ) : currentWeight === null ? (
             <Text style={styles.secondary}>No weight recorded.</Text>
           ) : (
-            <View style={styles.weightRow}>
-              <Ionicons name="scale-outline" size={24} color={colors.primary} />
-              <Text style={styles.tileValue}>{formatNumber(currentWeight)}</Text>
-              <Text style={styles.secondary}>lbs</Text>
+            <View style={[styles.listRow, styles.progressRow]}>
+              <Ionicons name="scale-outline" size={25} color={colors.primary} />
+              <View style={styles.rowCopy}>
+                <View style={styles.weightRow}>
+                  <Text style={styles.tileValue}>{formatNumber(currentWeight)}</Text>
+                  <Text style={styles.secondary}>lbs</Text>
+                </View>
+                <Text style={styles.secondary}>{weightEntries.length ? 'Last recorded weight' : 'Profile weight'}</Text>
+              </View>
+              {trend && (
+                <View style={styles.trend} accessible accessibilityLabel={`Weight trend from the last ${trend.count} recorded days`}>
+                  <Svg width={108} height={38} viewBox="0 0 108 38">
+                    <Polyline points={trend.points} stroke={colors.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+                  </Svg>
+                  <Text style={styles.ringCaption}>Last {trend.count} recorded days</Text>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -395,7 +427,7 @@ function createStyles(colors: ThemeColors) {
     stepHistoryPanel: { backgroundColor: colors.surfaceSecondary, borderRadius: 12, paddingHorizontal: 12 },
     stepHistoryToggle: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
     stepHistoryContent: { gap: 10, paddingBottom: 12 },
-    stepsTrack: { height: 8, borderRadius: 8, backgroundColor: colors.background, overflow: 'hidden' },
+    stepsTrack: { height: 6, borderRadius: 8, backgroundColor: colors.background, overflow: 'hidden' },
     stepsFill: { height: '100%', backgroundColor: colors.accent, borderRadius: 8 },
     stepsChart: { flexDirection: 'row', gap: 4, alignItems: 'flex-end' },
     stepsDay: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5 },
@@ -405,34 +437,39 @@ function createStyles(colors: ThemeColors) {
 
     screen: { flex: 1, backgroundColor: colors.background },
     container: { paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
-    greeting: { gap: 4, minHeight: 142, paddingTop: 14, paddingHorizontal: 16, paddingBottom: 44, justifyContent: 'flex-start' },
+    greeting: { gap: 4, minHeight: 100, padding: 16, justifyContent: 'center' },
     date: { color: colors.textSecondary, fontSize: 13, fontWeight: '500' },
-    heading: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.6 },
-    card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, gap: 10 },
-    nutritionCard: { backgroundColor: colors.heroSurface },
-    ring: { width: 88, height: 88, alignItems: 'center', justifyContent: 'center' },
-    ringLabel: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-    ringValue: { color: colors.text, fontSize: 16, fontWeight: '700' },
+    heading: { color: colors.text, fontSize: 23, fontWeight: '700', letterSpacing: -0.5 },
+    card: { backgroundColor: colors.surfaceSecondary, borderRadius: 16, padding: 16, gap: 10 },
+    nutritionCard: { backgroundColor: colors.surfaceSecondary },
+    innerPanel: { backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 12 },
+    scheduleGroup: { paddingVertical: 12, gap: 5 },
+    scheduleDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    scheduleEmpty: { color: colors.textSecondary, fontSize: 13, paddingLeft: 30 },
+    scheduleItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 30, paddingTop: 4 },
+    ring: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
+    ringLabel: { position: 'absolute', width: 80, alignItems: 'center', justifyContent: 'center' },
+    ringValue: { color: colors.text, fontSize: 25, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    ringCaption: { color: colors.textSecondary, fontSize: 11, textAlign: 'center' },
     sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    sectionTitle: { fontSize: 18, color: colors.text, fontWeight: '700', flexShrink: 1 },
+    sectionTitle: { fontSize: 20, color: colors.text, fontWeight: '600', flexShrink: 1 },
     sectionLink: { flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'flex-end', minHeight: 44, paddingLeft: 6, flexShrink: 1 },
-    linkText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
-    secondary: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
-    nutritionTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-    metricValue: { color: colors.text, fontSize: 34, letterSpacing: -1, fontWeight: '700', fontVariant: ['tabular-nums'] },
-    macros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    macro: { flex: 1, minWidth: 76, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingVertical: 8, alignItems: 'center', gap: 4 },
-    macroLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
-    macroValue: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-    meals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, paddingTop: 3 },
-    meal: { flex: 1, minWidth: 57, alignItems: 'center', gap: 5 },
-    mealIndicator: { width: 27, height: 27, borderRadius: 14, backgroundColor: colors.surfaceSecondary, alignItems: 'center', justifyContent: 'center' },
-    mealIndicatorLogged: { backgroundColor: colors.accentSurface },
-    mealLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '600', textAlign: 'center' },
-    activityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    activityTile: { backgroundColor: colors.surfaceSecondary, borderRadius: 12, padding: 12, flex: 1, minWidth: 110, gap: 4 },
+    linkText: { color: colors.primary, fontSize: 13, fontWeight: '600' },
+    secondary: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+    nutritionTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
+    macros: { flex: 1, minWidth: 112, gap: 10 },
+    macro: { gap: 5 },
+    macroHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+    macroLabel: { color: colors.text, fontSize: 13, fontWeight: '600' },
+    macroValue: { color: colors.textSecondary, fontSize: 12, fontVariant: ['tabular-nums'] },
+    nutritionFooter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 2 },
+    activitySection: { gap: 10 },
+    activityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'stretch' },
+    activityTile: { backgroundColor: colors.surfaceSecondary, borderRadius: 16, padding: 14, flex: 1, minWidth: 130, gap: 7 },
+    tileDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 2 },
+    progressRow: { flexWrap: 'wrap' },
+    trend: { backgroundColor: colors.surface, borderRadius: 12, padding: 8, alignItems: 'center', gap: 3 },
     tileValue: { fontSize: 26, fontWeight: '700', color: colors.text, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-    stepStatus: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     inlineButton: { minHeight: 44, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center' },
     listRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 },

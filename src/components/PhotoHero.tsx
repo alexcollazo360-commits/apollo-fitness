@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useAppearance } from '../context/AppearanceContext';
 
@@ -16,14 +16,20 @@ type Props = PropsWithChildren<{
 /** Decorative photo with a theme-aware contrast veil; content remains real, accessible text. */
 export default function PhotoHero({ kind, showPhoto = true, style, children }: Props) {
   const { colors, resolvedAppearance } = useAppearance();
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const overlay = resolvedAppearance === 'dark'
-    ? 'rgba(21,26,32,0.82)'
-    : kind === 'home' ? 'rgba(243,245,246,0.40)' : 'rgba(243,245,246,0.36)';
+    ? 'rgba(21,26,32,0.66)'
+    : kind === 'home' ? 'rgba(243,245,246,0.72)' : 'rgba(243,245,246,0.36)';
   return (
-    <View style={[styles.hero, { backgroundColor: colors.heroSurface }, style]}>
-      {showPhoto && (
+    <View
+      style={[styles.hero, { backgroundColor: colors.heroSurface }, style]}
+      onLayout={({ nativeEvent: { layout } }) => setSize(previous =>
+        previous.width === layout.width && previous.height === layout.height
+          ? previous : { width: layout.width, height: layout.height })}
+    >
+      {showPhoto && size.width > 0 && size.height > 0 && (
         <>
-          <Image source={photos[kind]} resizeMode="cover" style={styles.photo} accessible={false} importantForAccessibility="no" />
+          <Image source={photos[kind]} resizeMode="cover" style={[styles.photo, size]} accessible={false} importantForAccessibility="no" />
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: overlay }]} />
         </>
       )}
@@ -33,6 +39,6 @@ export default function PhotoHero({ kind, showPhoto = true, style, children }: P
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 14, overflow: 'hidden', position: 'relative' },
-  photo: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  hero: { borderRadius: 16, overflow: 'hidden', position: 'relative' },
+  photo: { position: 'absolute', top: 0, left: 0 },
 });

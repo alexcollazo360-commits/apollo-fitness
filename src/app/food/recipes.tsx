@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SecondaryPageHeader from '../../components/SecondaryPageHeader';
 import { parseRecipeInstructions } from '../../lib/recipeInstructions';
 
 import {
@@ -885,30 +886,29 @@ export default function RecipesScreen() {
     );
   }
 
-  if (
-    loading ||
-    curatedLoading
-  ) {
-    return (
-      <View
-        style={
-          styles.loadingScreen
-        }
-      >
-        <ActivityIndicator
-          size="large"
-          color={
-            colors.primary
-          }
-        />
+  function handleBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/food');
+  }
 
-        <Text
-          style={
-            styles.loadingText
-          }
-        >
-          Loading recipe library...
-        </Text>
+  function openCreateRecipe() {
+    router.push('/food/recipe');
+  }
+
+  const header = (
+    <SecondaryPageHeader title="Recipe Library" onBack={handleBack} backLabel="Back"
+      rightAction={{ icon: 'add-circle-outline', label: 'New', accessibilityLabel: 'Create recipe', disabled: loading || curatedLoading, onPress: openCreateRecipe }} />
+  );
+
+  if (loading || curatedLoading) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        {header}
+        <View style={styles.loadingScreen}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading recipe library...</Text>
+        </View>
       </View>
     );
   }
@@ -921,107 +921,16 @@ export default function RecipesScreen() {
         }}
       />
 
-      <View
-        style={
-          styles.screen
-        }
-      >
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        {header}
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            {
-              paddingTop:
-                insets.top + 24,
-              paddingBottom:
-                Math.max(
-                  insets.bottom,
-                  10
-                ) + 48,
-            },
+            { paddingBottom: Math.max(insets.bottom, 10) + 48 },
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          <Pressable
-            style={
-              styles.backButton
-            }
-            onPress={() =>
-              router.replace(
-                '/(tabs)/food'
-              )
-            }
-          >
-            <Ionicons
-              name="chevron-back"
-              size={24}
-              color={
-                colors.text
-              }
-            />
-
-            <Text
-              style={
-                styles.backText
-              }
-            >
-              Food
-            </Text>
-          </Pressable>
-
-          <View
-            style={
-              styles.titleRow
-            }
-          >
-            <View
-              style={
-                styles.titleBlock
-              }
-            >
-              <Text
-                style={
-                  styles.title
-                }
-              >
-                Recipe Library
-              </Text>
-
-              <Text
-                style={
-                  styles.subtitle
-                }
-              >
-                Your recipes and
-                high-protein recipes
-                from Apollo.
-              </Text>
-            </View>
-
-            <Pressable
-              style={
-                styles.createButton
-              }
-              onPress={() =>
-                router.push(
-                  '/food/recipe'
-                )
-              }
-            >
-              <Ionicons
-                name="add"
-                size={20}
-                color={onPrimary}
-              />
-
-              <Text
-                style={
-                  styles.createButtonText
-                }
-              >
-                New
-              </Text>
-            </Pressable>
-          </View>
+          <Text style={styles.subtitle}>Your recipes and high-protein recipes from Apollo.</Text>
 
           <View
             style={
@@ -1215,11 +1124,7 @@ export default function RecipesScreen() {
                       style={
                         styles.emptyButton
                       }
-                      onPress={() =>
-                        router.push(
-                          '/food/recipe'
-                        )
-                      }
+                      onPress={openCreateRecipe}
                     >
                       <Text
                         style={
@@ -2376,64 +2281,11 @@ function createStyles(colors: ThemeColors, resolvedAppearance: ResolvedAppearanc
       paddingBottom: 60,
     },
 
-    backButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      alignSelf:
-        'flex-start',
-      gap: 4,
-      marginBottom: 20,
-    },
-
-    backText: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-
-    titleRow: {
-      flexDirection: 'row',
-      alignItems:
-        'flex-start',
-      justifyContent:
-        'space-between',
-      gap: 14,
-      marginBottom: 20,
-    },
-
-    titleBlock: {
-      flex: 1,
-    },
-
-    title: {
-      color: colors.text,
-      fontSize: 28,
-      fontWeight: '700',
-    },
-
     subtitle: {
-      color:
-        colors.textSecondary,
+      color: colors.textSecondary,
       fontSize: 15,
       lineHeight: 21,
-      marginTop: 5,
-    },
-
-    createButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      backgroundColor:
-        colors.primary,
-      paddingHorizontal: 13,
-      paddingVertical: 10,
-      borderRadius: 10,
-    },
-
-    createButtonText: {
-      color: onPrimary,
-      fontSize: 14,
-      fontWeight: '600',
+      marginBottom: 16,
     },
 
     searchContainer: {

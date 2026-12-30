@@ -5,6 +5,8 @@ import { ActivityIndicator, BackHandler, Keyboard, KeyboardAvoidingView, Platfor
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppCard from '../components/AppCard';
+import SecondaryPageHeader from '../components/SecondaryPageHeader';
+import { SectionNavigationCard } from '../components/PlannerCard';
 import DateTimeField from '../components/DateTimeField';
 import PlannedMealItems from '../components/PlannedMealItems';
 import { useAppearance } from '../context/AppearanceContext';
@@ -199,28 +201,21 @@ function AccountPlanner({ userId, initialDate, initialFilter, initialTemplateId 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ gestureEnabled: !editorOpen && !busy }} />
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={editorOpen ? 'Back to planner' : 'Back'}
-          accessibilityState={{ disabled: busy }} onPress={handleBack} disabled={busy}
-          style={({ pressed }) => [styles.headerAction, { opacity: busy ? 0.4 : pressed ? 0.65 : 1 }]}>
-          <Ionicons name="chevron-back" size={26} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={[styles.heading, text]}>Planner</Text>
-        {editorOpen ? <View style={styles.headerAction} /> : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Add plan"
-            accessibilityState={{ disabled: !canAdd }} disabled={!canAdd}
-            onPress={() => openEditor()}
-            style={({ pressed }) => [styles.headerAction, { opacity: !canAdd ? 0.4 : pressed ? 0.65 : 1 }]}>
-            <Ionicons name="add-circle-outline" size={29} color={colors.primary} />
-          </Pressable>
-        )}
-      </View>
+      <SecondaryPageHeader
+        title={draft ? editingId ? 'Edit plan' : 'New plan' : deleteTarget ? 'Delete plan' : formatPlanDate(selectedDate, { month: 'long', year: 'numeric' })}
+        backLabel={editorOpen ? 'Back to planner' : 'Back'}
+        onBack={handleBack}
+        backDisabled={busy}
+        rightAction={editorOpen ? undefined : {
+          icon: 'today-outline', label: 'Today', accessibilityLabel: 'Jump to today',
+          disabled: busy, onPress: () => selectDate(today),
+        }}
+      />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 30 }}>
         {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.primary, fontWeight: '700' }}>{message}</Text> : null}
         {failure ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{failure}</Text> : null}
         {draft ? (
           <AppCard>
-            <Text style={[styles.title, text]}>{editingId ? 'Edit plan' : 'New plan'}</Text>
             {editingId && plans.some(plan => plan.id === editingId && plan.repeatRule !== 'none') && <Text style={muted}>Changes apply to the entire repeating series.</Text>}
             <Text style={[styles.label, text]}>Activity</Text>
             <View style={styles.chips}>
@@ -316,28 +311,35 @@ function AccountPlanner({ userId, initialDate, initialFilter, initialTemplateId 
           </AppCard>
         ) : (
           <>
-            <AppCard>
-              <View style={[styles.row, { justifyContent: 'space-between' }]}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous week" onPress={() => selectDate(addPlanDays(selectedDate, -7))} hitSlop={8}><Ionicons name="chevron-back" size={22} color={colors.primary} /></Pressable>
-                <Text style={[styles.title, text]}>{formatPlanDate(weekStart, { month: 'short', day: 'numeric' })} – {formatPlanDate(weekDays[6], { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next week" onPress={() => selectDate(addPlanDays(selectedDate, 7))} hitSlop={8}><Ionicons name="chevron-forward" size={22} color={colors.primary} /></Pressable>
+            <View style={styles.calendar}>
+              <View style={styles.weekHeader}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous week" disabled={busy}
+                  onPress={() => selectDate(addPlanDays(selectedDate, -7))} style={styles.weekAction}>
+                  <Ionicons name="chevron-back" size={20} color={colors.primary} />
+                </Pressable>
+                <Text style={[styles.weekLabel, muted]}>{formatPlanDate(weekStart, { month: 'short', day: 'numeric' })} – {formatPlanDate(weekDays[6], { month: 'short', day: 'numeric', ...(weekStart.slice(0, 4) !== weekDays[6].slice(0, 4) ? { year: 'numeric' } : {}) })}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next week" disabled={busy}
+                  onPress={() => selectDate(addPlanDays(selectedDate, 7))} style={styles.weekAction}>
+                  <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+                </Pressable>
               </View>
-              <View style={[styles.row, { gap: 3 }]}>
+              <View style={[styles.row, { gap: 5 }]}>
                 {weekDays.map(date => {
                   const isSelected = selectedDate === date;
                   const count = occurrences.filter(item => item.date === date).length;
                   return (
-                    <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: isSelected }} accessibilityLabel={formatPlanDate(date, { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + count + ' plans'} onPress={() => selectDate(date)}
-                      style={[styles.day, { backgroundColor: isSelected ? colors.surfaceSecondary : colors.surface, borderColor: isSelected || date === today ? colors.primary : colors.border }]}>
+                    <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: isSelected, disabled: busy }}
+                      accessibilityLabel={formatPlanDate(date, { weekday: 'long', month: 'long', day: 'numeric' }) + (loading || error ? ', plan count unavailable' : ', ' + count + ' plans')}
+                      disabled={busy} onPress={() => selectDate(date)}
+                      style={[styles.day, { backgroundColor: isSelected ? colors.accentSurface : colors.surface, borderColor: date === today ? colors.primary : 'transparent' }]}>
                       <Text style={{ color: isSelected ? colors.primary : colors.textSecondary, fontSize: 11 }}>{formatPlanDate(date, { weekday: 'short' }).slice(0, 3)}</Text>
-                      <Text style={[styles.title, { color: isSelected ? colors.primary : colors.text }]}>{date.slice(-2)}</Text>
+                      <Text style={[styles.dayNumber, { color: isSelected ? colors.primary : colors.text }]}>{Number(date.slice(-2))}</Text>
                       <Text style={{ fontSize: 11, color: count && !loading && !error ? colors.primary : colors.textSecondary }}>{loading || error || !count ? '–' : count}</Text>
                     </Pressable>
                   );
                 })}
               </View>
-              <Pressable accessibilityRole="button" onPress={() => selectDate(today)}><Text style={{ color: colors.primary, fontWeight: '700' }}>Jump to today</Text></Pressable>
-            </AppCard>
+            </View>
             <View style={styles.chips}>
               {(['all', 'workout', 'meal'] as const).map(value => (
                 <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === filter }} onPress={() => setFilter(value)} style={[styles.chip, { borderColor: value === filter ? colors.primary : colors.border, backgroundColor: colors.surface }]}>
@@ -345,13 +347,7 @@ function AccountPlanner({ userId, initialDate, initialFilter, initialTemplateId 
                 </Pressable>
               ))}
             </View>
-            <View style={[styles.row, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.title, text]}>{formatPlanDate(selectedDate, { weekday: 'long', month: 'short', day: 'numeric' })}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Add plan" accessibilityState={{ disabled: !canAdd }}
-                disabled={!canAdd} onPress={() => openEditor()} style={styles.addAction}>
-                <Text style={{ color: colors.primary, fontWeight: '700', opacity: canAdd ? 1 : 0.4 }}>+ Add plan</Text>
-              </Pressable>
-            </View>
+            <Text accessibilityRole="header" style={[styles.dateHeading, text]}>{formatPlanDate(selectedDate, { weekday: 'long', month: 'short', day: 'numeric' })}</Text>
             {dailyNutrition && filter !== 'workout' && (
               <AppCard>
                 <NutritionSummary label="Daily planned nutrition" calories={dailyNutrition.calories}
@@ -393,7 +389,14 @@ function AccountPlanner({ userId, initialDate, initialFilter, initialTemplateId 
                 </View>
               </AppCard>
             ))}
-            <Pressable accessibilityRole="button" onPress={() => router.push('/profile/notifications' as Href)}><Text style={{ color: colors.primary, fontWeight: '700' }}>Reminder settings</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Add plan" accessibilityState={{ disabled: !canAdd }}
+              disabled={!canAdd} onPress={() => openEditor()}
+              style={({ pressed }) => [styles.primaryAddAction, { backgroundColor: colors.primary, opacity: !canAdd ? 0.4 : pressed ? 0.8 : 1 }]}>
+              <Ionicons name="add" size={22} color={colors.onPrimary} />
+              <Text style={[styles.primaryAddLabel, { color: colors.onPrimary }]}>Add plan</Text>
+            </Pressable>
+            <SectionNavigationCard label="Reminder settings" icon="notifications-outline"
+              onPress={() => { if (!busy && !lock.current) router.push('/profile/notifications' as Href); }} />
             <Text style={muted}>Plans are separate from your completed workout and food history. Log the actual activity when you're ready.</Text>
           </>
         )}
@@ -430,9 +433,14 @@ function NutritionSummary({ label, calories, unestimated, target }: { label: str
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: StyleSheet.hairlineWidth },
-  heading: { fontSize: 20, fontWeight: '700', flex: 1, textAlign: 'center' },
-  headerAction: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  calendar: { gap: 6 },
+  weekHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weekAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  weekLabel: { flex: 1, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  dayNumber: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  dateHeading: { fontSize: 20, fontWeight: '600' },
+  primaryAddAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  primaryAddLabel: { fontSize: 16, fontWeight: '700' },
   addAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   templateChoice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 56 },
   title: { fontSize: 16, fontWeight: '600' },
@@ -441,6 +449,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', paddingVertical: 9 },
   input: { borderWidth: 1, borderRadius: 10, minHeight: 44, padding: 12, fontSize: 15 },
-  day: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, gap: 3, paddingVertical: 10 },
+  day: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, gap: 4, paddingVertical: 12 },
   button: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });
